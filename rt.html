@@ -57,6 +57,7 @@
     <video id="cam" autoplay playsinline muted></video>
     <div id="zone"></div>
     <canvas id="dbg" width="320" height="180" style="position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none"></canvas>
+    <canvas id="skel" width="320" height="180" style="position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none"></canvas>
     <div id="ver" style="position:absolute;right:10px;bottom:8px;z-index:7;
       background:rgba(0,0,0,.55);padding:3px 10px;border-radius:999px;
       font-size:12px;font-weight:700;color:#a8bdd8;pointer-events:none"></div>
@@ -101,7 +102,7 @@
   </div>
 </div>
 <script>
-const VERSION="rt v2026.12.16-2324";
+const VERSION="rt v2026.12.16-2328";
 document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
@@ -121,16 +122,21 @@ poseCanvas.width=320; poseCanvas.height=180;
 let pose=null;
 try{
   pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose/"+f});
-  pose.setOptions({modelComplexity:0,smoothLandmarks:true,
+  pose.setOptions({modelComplexity:1,smoothLandmarks:true,
     minDetectionConfidence:0.5,minTrackingConfidence:0.5});
   pose.onResults(res=>{
     poseBusy=false;
     const lm=res.poseLandmarks;
-    if(!lm) return;
+    if(!lm){
+      const dc=document.getElementById("skel").getContext("2d");
+      dc.clearRect(0,0,320,180);
+      return;
+    }
     poseReady=true;
     /* 畫骨架（偵錯顯示時） */
     if(showDebug){
-      const dc=document.getElementById("dbg").getContext("2d");
+      const dc=document.getElementById("skel").getContext("2d");
+      dc.clearRect(0,0,320,180);
       dc.strokeStyle="rgba(77,171,247,.8)"; dc.lineWidth=2;
       const pairs=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
       for(const [a,b] of pairs){
@@ -323,7 +329,7 @@ document.querySelectorAll("[data-preset]").forEach(btn=>{
     hint.style.display="";
   });
 });
-let autoDetect=true, sensitivity=22, showDebug=true;
+let autoDetect=true, sensitivity=34, showDebug=true;
 document.getElementById("dbgBtn").addEventListener("click",e=>{
   showDebug=!showDebug;
   e.currentTarget.textContent="偵錯顯示："+(showDebug?"開":"關");
@@ -422,7 +428,7 @@ function detectLoop(){
         const r=frame[i],g=frame[i+1],b=frame[i+2];
         const bright=(r+g+b)/3;
         const sat=Math.max(r,g,b)-Math.min(r,g,b);
-        if(d>sensitivity*3&&bright>=100&&sat<=80) mask[y*DW+x]=1;
+        if(d>sensitivity*3&&bright>=130&&sat<=70) mask[y*DW+x]=1;
       }
     }
     const seen=new Uint8Array(DW*DH);
