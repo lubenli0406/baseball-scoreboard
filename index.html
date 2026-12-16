@@ -1203,6 +1203,9 @@ let __lastStrikes = 0;
 let __lastOuts = 0;
 let __firstRemoteSync = true; /* 首筆遠端狀態只同步、不播字幕 */
 let __lastFlashAt = 0;
+let __lastHalf = null;
+let __lastInning = null;
+let __threeOutPending = false;
 
 /* ===== 隊名字體自動縮放（強制不出 ...）===== */
 function fitOneTeamName(el, baseVh=10, minVh=5.2){
@@ -1463,7 +1466,7 @@ function startSharedSync(){
 
       if(__firstRemoteSync){
         __firstRemoteSync=false;
-        __lastBalls=state.balls; __lastStrikes=state.strikes; __lastOuts=state.outs;
+        __lastBalls=state.balls; __lastStrikes=state.strikes; __lastOuts=state.outs; __lastHalf=state.half; __lastInning=state.inning;
         __lastFlashAt=(state.flashEvent&&state.flashEvent.at)||0;
       }
       if(getStateSignature(state)!==previousSignature) renderAll();
@@ -1995,15 +1998,33 @@ function renderAll(){
       showFlash("一出局", "flash-out", 1100);
     }else if(state.outs === 2 && state.outs > __lastOuts){
       showFlash("兩出局\nOUT", "flash-out", 1800);
+    }else if(__lastOuts === 2 && state.outs === 0 &&
+             (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
+      /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
+      __threeOutPending = true;
+      setTimeout(()=>{
+        if(__threeOutPending){
+          __threeOutPending = false;
+          showFlash("三出局\nTHREE OUT", "flash-out", 2000);
+        }
+      }, 350);
     }
     __lastOuts = state.outs;
   }
+  __lastHalf = state.half;
+  __lastInning = state.inning;
 
   /* operate.html 保送/三振動畫按鈕 */
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
     if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
-    else if(state.flashEvent.kind==="strikeout") showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
+    else if(state.flashEvent.kind==="strikeout"){
+      showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
+      if(__threeOutPending){
+        __threeOutPending = false;
+        setTimeout(()=>{ showFlash("三出局\nTHREE OUT", "flash-out", 2000); }, 2250);
+      }
+    }
   }
 
   renderGameTimer();
