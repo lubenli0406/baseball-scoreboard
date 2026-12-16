@@ -1020,6 +1020,9 @@ const APP_META = {
   .base{ width:9.5vh !important; height:9.5vh !important; }
   #szTitle{ font-size:2.8vh; }
   #szCount{ font-size:2.4vh; }
+
+  :root{ --scoreW: clamp(7vw, 10vh, 11vw) !important; }
+  .score-box{ padding:0.2vh 0.4vh !important; }
 </style>
 </head>
 
@@ -1296,8 +1299,13 @@ function fitOneTeamName(el, baseVh=10, minVh=5.2){
 function fitTeamNames(){
   const a=document.getElementById("team1Name");
   const b=document.getElementById("team2Name");
-  fitOneTeamName(a, 7.5, 3.6);
-  fitOneTeamName(b, 7.5, 3.6);
+  /* 至少顯示 6 字：字體上限 = 隊名框寬 / 6（中文約 1em 寬） */
+  const vhPx=window.innerHeight/100;
+  const widths=[a,b].filter(Boolean).map(el=>el.clientWidth).filter(w=>w>0);
+  const sixCharVh=widths.length?Math.min(...widths)/6/vhPx:7.5;
+  const baseVh=Math.min(7.5,sixCharVh);
+  fitOneTeamName(a, baseVh, 3.2);
+  fitOneTeamName(b, baseVh, 3.2);
   if(a&&b){
     const size=Math.min(parseFloat(getComputedStyle(a).fontSize),
                         parseFloat(getComputedStyle(b).fontSize));
