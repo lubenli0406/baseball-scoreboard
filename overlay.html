@@ -7,7 +7,7 @@
 <!--
   用法（OBS / 導播軟體瀏覽器來源）：
   1. 把這個檔案放進你的 baseball-scoreboard repo（例如 overlay.html），推上 GitHub Pages。
-  2. 瀏覽器來源尺寸設 1920x1080，背景保持透明，不要勾「以透明背景以外的方式顯示」。
+  2. 瀏覽器來源尺寸設 800x600，背景保持透明，不要勾「以透明背景以外的方式顯示」。
   3. 先用 overlay.html?demo=1 預覽版面；已接上你計分板原本的 Firebase 設定與 scoreboard/state 路徑，唯讀訂閱。
   4. 沒有收到第一筆資料前，畫面完全空白，不會閃預設比分或假名。
      「兩出局」提示只在出局數真的從非 2 變成 2 時出現一次，重新載入不會播。
@@ -75,9 +75,8 @@
     border-radius: 12px; padding: 6px 10px;
     font-variant-numeric: tabular-nums;
   }
-  .team.batting .name::after {
-    content: "●"; color: #ffc93c; font-size: 20px; margin-left: 12px; vertical-align: 8px;
-  }
+  /* 不做打擊中圓點：原計分板沒有依上下半局標示打擊隊伍的邏輯，
+     team1/team2 也不固定是先攻/後攻，猜了可能標錯隊；上下半看局數旁的 ▲▼ 即可。 */
 
   #state {
     display: flex; align-items: center; gap: 26px;
@@ -223,8 +222,12 @@ function render(raw) {
   $("teamB").querySelector(".name").textContent = d.teamB;
   $("teamB").querySelector(".score").textContent = d.scoreB;
   const top = ["top", "上", "▲", true].includes(d.half);
-  $("teamA").classList.toggle("batting", !top);
-  $("teamB").classList.toggle("batting", top);
+  // 長隊名自動縮字（例如「中大紅襪OB青棒」），避免比分條過寬
+  for (const id of ["teamA", "teamB"]) {
+    const nameEl = $(id).querySelector(".name");
+    const len = [...nameEl.textContent].length;
+    nameEl.style.fontSize = len > 6 ? "32px" : len > 5 ? "36px" : "40px";
+  }
   $("inning").querySelector(".num").textContent = d.inning;
   $("inning").querySelector(".half").textContent = top ? "▲ 上" : "▼ 下";
   $("base1").classList.toggle("on", d.base1);
@@ -249,12 +252,17 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
-/* 依視窗寬度自動縮放：1920x1080 來源維持原尺寸，手機預覽自動縮到完整顯示 */
+/* 以 800x600 為基準解析度等比縮放（設計稿 1920x1080，800 寬時約 0.417 倍）；
+   手機直向預覽則改依寬度縮到完整顯示，不被裁切 */
 function fit() {
   const bug = $("bug");
   const w = bug.offsetWidth, h = bug.offsetHeight;
   if (!w || !h) return;
-  const scale = Math.min(1, (innerWidth - 24) / w, (innerHeight - 24) / h);
+  const stageScale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const fitScale = Math.min((innerWidth - 24) / w, (innerHeight - 24) / h);
+  const scale = innerWidth >= innerHeight
+    ? Math.min(stageScale, fitScale)
+    : fitScale;
   bug.style.setProperty("--scale", scale);
 }
 addEventListener("resize", fit);
