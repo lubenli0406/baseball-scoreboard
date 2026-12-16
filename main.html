@@ -977,12 +977,12 @@ const APP_META = {
   .bp-name{ font-size:8vh !important; }
 
   /* 左側好球帶九宮格 */
-  .stage{ padding-left:23vw; }
-  #szPanel{ position:fixed; left:0; top:0; bottom:0; width:23vw; z-index:40;
+  .stage{ padding-left:30vw; }
+  #szPanel{ position:fixed; left:0; top:0; bottom:0; width:30vw; z-index:40;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:1.5vh; background:rgba(2,10,28,.92); border-right:0.3vh solid rgba(255,255,255,.25); }
   #szTitle{ font-size:3.2vh; font-weight:900; letter-spacing:.15em; color:#ffd43b; }
-  #szArea{ position:relative; width:19vw; height:62vh; }
+  #szArea{ position:relative; width:26vw; height:62vh; }
   #szZone{ position:absolute; left:22%; right:22%; top:14%; bottom:14%;
     border:0.45vh solid #fff; border-radius:0.6vh;
     background:
@@ -1005,6 +1005,8 @@ const APP_META = {
   .osb-unit{ padding:0.4vh 1.4vh !important; }
   .light{ width:4.6vh !important; height:4.6vh !important; }
   .osb-letter{ font-size:6vh !important; }
+
+  .score-number{ font-size:clamp(6vh,7.5vw,9.5vh) !important; }
 </style>
 </head>
 
@@ -1279,8 +1281,8 @@ function fitOneTeamName(el, baseVh=10, minVh=5.2){
   }
 }
 function fitTeamNames(){
-  fitOneTeamName(document.getElementById("team1Name"), 10, 5.2);
-  fitOneTeamName(document.getElementById("team2Name"), 10, 5.2);
+  fitOneTeamName(document.getElementById("team1Name"), 7.5, 4.2);
+  fitOneTeamName(document.getElementById("team2Name"), 7.5, 4.2);
 }
 
 /* ===== 全螢幕（雙擊螢幕）===== */
