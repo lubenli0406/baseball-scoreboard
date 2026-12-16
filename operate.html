@@ -1010,6 +1010,10 @@ const APP_META = {
     </div>
     <div id="rosterEditorBody" class="roster-editor-body"></div>
     <div class="text-actions">
+      <input id="posRotateInput" inputmode="numeric" autocomplete="off"
+        placeholder="守位輪換 如 135" title="1投 2捕 3一壘 4二壘 5三壘 6游擊 7左外 8中外 9右外；輸入後按 Enter 或套用"
+        style="flex:1;min-width:0;margin-right:auto;padding:1vh 1.2vh;font-size:2.2vh;border-radius:999px;border:0.2vh solid rgba(196,206,212,.6);background:rgba(10,20,40,.9);color:#fff">
+      <button id="posRotateApply" class="btn">套用輪換</button>
       <button id="rosterEditorCancel" class="btn">取消</button>
       <button id="rosterEditorSave" class="btn primary">儲存</button>
     </div>
@@ -1902,7 +1906,7 @@ function openTeamRosterEditor(){
     }
   }
 
-  roster.forEach((player,index)=>addField(`${player.order||index+1}棒`, player.name||"",true,index+1,player.pos||positionOptions[index+1]||""));
+  roster.forEach((player,index)=>addField(`${player.order||index+1}棒`, player.name||"",true,index,player.pos||positionOptions[index+1]||""));
   refreshBatterOptions();
   refreshPositionOptions();
   overlay.classList.add("show");
@@ -2038,6 +2042,33 @@ function bindEvents(){
   if(rosterEditorClose) rosterEditorClose.addEventListener("click",closeRosterEditor);
   if(rosterEditorCancel) rosterEditorCancel.addEventListener("click",closeRosterEditor);
   if(rosterEditorSave) rosterEditorSave.addEventListener("click",saveTeamRosterEditor);
+  const posRotateInput=document.getElementById("posRotateInput");
+  const posRotateApply=document.getElementById("posRotateApply");
+  function applyPosRotate(){
+    if(!posRotateInput) return;
+    const digits=posRotateInput.value.replace(/\D/g,"").split("");
+    const map={"1":"P","2":"C","3":"1B","4":"2B","5":"3B","6":"SS","7":"LF","8":"CF","9":"RF"};
+    const cycle=digits.map(d=>map[d]).filter(Boolean);
+    if(cycle.length<2||new Set(cycle).size!==cycle.length){
+      posRotateInput.style.borderColor="#ff6b6b"; return;
+    }
+    posRotateInput.style.borderColor="";
+    rosterEditorPositionFields.forEach(select=>{
+      const i=cycle.indexOf(select.value);
+      if(i>=0){
+        select.value=cycle[(i+1)%cycle.length];
+        select.dataset.previousValue=select.value;
+        select.style.outline="0.35vh solid #ffd43b";
+        setTimeout(()=>{select.style.outline="";},1600);
+      }
+    });
+    posRotateInput.value="";
+    posRotateInput.focus();
+  }
+  if(posRotateApply) posRotateApply.addEventListener("click",applyPosRotate);
+  if(posRotateInput) posRotateInput.addEventListener("keydown",(e)=>{
+    if(e.key==="Enter"){ e.preventDefault(); applyPosRotate(); }
+  });
   if(rosterEditorOverlay) rosterEditorOverlay.addEventListener("click",(e)=>{
     if(e.target===rosterEditorOverlay) closeRosterEditor();
   });
