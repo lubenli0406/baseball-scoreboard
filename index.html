@@ -921,6 +921,60 @@ const APP_META = {
   .bp-label{ font-size:2.8vh !important; }
   .bp-name{ font-size:7vh !important; }
   .roster-toggle{ bottom:1vh !important; font-size:1.6vh !important; padding:0.4vh 0.8vw !important; }
+
+  /* ===== 依截圖排版：左局數+壘包，右上名稱/時間，右下 BSO ===== */
+  .bottom-row{ display:grid !important; grid-template-columns:auto 1fr !important; align-items:center !important; }
+  .center-block{ display:flex !important; align-items:center !important; gap:2vw !important; }
+  .right-block{ display:flex; flex-direction:column; gap:1.2vh; min-width:0; }
+  .timer-title-row{ display:flex; align-items:center; gap:1vw; }
+  .timer-title-row .game-title-box{ flex:1; display:flex; justify-content:center; }
+  .timer-title-row .game-title-text{ font-size:5vh !important; }
+  .osb-block{ justify-content:flex-end !important; }
+  .bases-wrapper{ width:24vh !important; height:20vh !important; }
+  .base{ width:8.6vh !important; height:8.6vh !important; }
+  .bp-row{ gap:0.8vw !important; padding:0 4vw !important; }
+  .bp-box{ max-width:44vw !important; }
+
+  /* 上排降低、名稱變窄、壘包放大往中間靠 */
+  .main-panel{ grid-template-rows:1.0fr 0fr 1.65fr 0fr 0.85fr !important; }
+  .timer-title-row .game-title-box{ flex:0 1 auto !important; margin-left:auto; padding:0.3vh 1.6vh !important; }
+  .timer-title-row .game-title-text{ font-size:4.4vh !important; }
+  .bottom-row{ grid-template-columns:1fr 1.15fr !important; }
+  .center-block{ justify-content:center !important; gap:2.5vw !important; }
+  .bases-wrapper{ width:29vh !important; height:24vh !important; }
+  .base{ width:10.2vh !important; height:10.2vh !important; }
+
+  .bottom-row{ align-items:end !important; }
+  .center-block{ align-items:flex-end !important; }
+  .bases-wrapper{ height:21.5vh !important; margin-bottom:-0.5vh; }
+  .timer-title-row{ justify-content:flex-end !important; }
+
+  .bases-wrapper{ height:20vh !important; margin-top:-2.5vh; }
+  .bottom-row{ grid-template-columns:1.25fr 1fr !important; }
+  .center-block{ padding-left:5vw; }
+
+  .main-panel{ grid-template-rows:0.8fr 0fr 1.85fr 0fr 0.85fr !important; }
+  .bar{ gap:0 !important; }
+  .top-row{ align-items:stretch !important; }
+
+  /* 紅色虛線空白拿掉：中排內容置中並放大填滿 */
+  .bottom-row{ align-items:center !important; }
+  .center-block{ align-items:center !important; }
+  .right-block{ justify-content:center !important; gap:2vh !important; }
+  .bases-wrapper{ width:36vh !important; height:30vh !important; margin-top:0 !important; margin-bottom:0 !important; }
+  .base{ width:12.5vh !important; height:12.5vh !important; }
+  .inning-number{ font-size:12vh !important; }
+  .half-indicator{ width:11vh !important; height:11vh !important; font-size:7.5vh !important; }
+  .osb-letter{ font-size:8vh !important; }
+  .light{ width:6vh !important; height:6vh !important; }
+  .osb-unit{ padding:1vh 1.8vh !important; }
+  #gameTimer{ font-size:8vh !important; }
+
+  /* 中排與投打列之間的空白拿掉 */
+  .main-panel{ grid-template-rows:0.85fr 0fr 1.15fr 0fr 0.9fr !important; }
+  .bp-row{ align-items:center !important; }
+  .bp-box{ min-height:15vh !important; }
+  .bp-name{ font-size:8vh !important; }
 </style>
 </head>
 
@@ -1013,16 +1067,17 @@ const APP_META = {
             <div id="base3" class="base"></div>
           </div>
 
-          <div class="pitch-clock">
-            <div class="game-box">
-              <span id="gameTimer" title="單擊：計時/停止；雙擊：歸零">00:00:00</span>
-            </div>
-          </div>
-          <div id="gameTitleBox" class="game-title-box">
-            <div id="gameTitleText" class="game-title-text">棒球賽</div>
-          </div>
         </div>
 
+        <div class="right-block">
+          <div class="timer-title-row">
+
+            <div class="pitch-clock">
+              <div class="game-box">
+                <span id="gameTimer" title="單擊：計時/停止；雙擊：歸零">00:00:00</span>
+              </div>
+            </div>
+          </div>
         <div class="osb-block">
           <div id="ballsArea" class="osb-unit">
             <div class="osb-letter">B</div>
@@ -1036,6 +1091,7 @@ const APP_META = {
             <div class="osb-letter">O</div>
             <div id="outsLights" class="osb-lights"></div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1825,7 +1881,7 @@ function toggleRoster(teamNo){
 }
 /* ===== Render ===== */
 function renderAll(){
-  document.getElementById("gameTitleText").textContent=state.gameTitle;
+  { const gt=document.getElementById("gameTitleText"); if(gt) gt.textContent=state.gameTitle; }
   document.getElementById("team1Name").textContent=state.team1Name;
   document.getElementById("team2Name").textContent=state.team2Name;
   document.getElementById("score1").textContent=state.score1;

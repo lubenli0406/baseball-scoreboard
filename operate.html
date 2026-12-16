@@ -945,6 +945,16 @@ const APP_META = {
   .bp-box{ min-height:14vh !important; }
   .bp-name{ font-size:7vh !important; }
   .bp-label{ font-size:3vh !important; }
+  /* 時間/比賽名稱移到 BSO 上方 */
+  .right-block{ display:flex; flex-direction:column; gap:1vh; flex:1.0; min-width:0; }
+  .timer-title-row{ display:flex; align-items:center; justify-content:flex-end; gap:1vw; }
+  .timer-title-row .game-title-text{ font-size:4.6vh !important; }
+  /* 歸0 按鈕移到左上角，確保不被擋住 */
+  .reset-badge{
+    top:1vh !important; left:1vw !important; transform:none !important;
+    opacity:0.9 !important; background:rgba(0,0,0,0.75) !important;
+    z-index:9999999 !important;
+  }
   /* 直向遮罩關閉鈕 */
   .orientation-close{
     margin-top:2.4vh; padding:1.4vh 5vw; border-radius:999px;
@@ -1050,6 +1060,10 @@ const APP_META = {
             <div id="base3" class="base"></div>
           </div>
 
+        </div>
+
+        <div class="right-block">
+          <div class="timer-title-row">
           <div class="pitch-clock">
             <div class="game-box">
               <span id="gameTimer" title="單擊：計時/停止；雙擊：歸零">00:00:00</span>
@@ -1058,8 +1072,7 @@ const APP_META = {
           <div id="gameTitleBox" class="game-title-box">
             <div id="gameTitleText" class="game-title-text">棒球賽</div>
           </div>
-        </div>
-
+          </div>
         <div class="osb-block">
           <div id="ballsArea" class="osb-unit">
             <button class="bso-btn" data-field="balls" data-delta="-1" aria-label="B 減">−</button>
@@ -1083,6 +1096,7 @@ const APP_META = {
             <button class="flash-btn walk" data-flash="walk">保送</button>
             <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
           </div>
+        </div>
         </div>
       </div>
 
