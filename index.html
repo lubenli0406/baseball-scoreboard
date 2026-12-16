@@ -1452,6 +1452,7 @@ function startSharedSync(){
       applyingSharedState=true;
       state=Object.assign(state,remote);
       normalizeSharedRoster();
+      applyRemoteTimer();
       applyingSharedState=false;
 
       if(__firstRemoteSync){
@@ -1481,19 +1482,41 @@ function renderGameTimer(){
   el.textContent=formatGameTime(gameSeconds);
   el.classList.toggle("running", gameRunning);
 }
+function syncTimerToState(){
+  if(applyingSharedState) return;
+  state.gameTimer={ seconds:gameSeconds, running:gameRunning, at:Date.now() };
+  saveState();
+}
+function applyRemoteTimer(){
+  const t=state.gameTimer;
+  if(!t || typeof t.seconds!=="number") return;
+  const elapsed=t.running && t.at ? Math.max(0, Math.floor((Date.now()-t.at)/1000)) : 0;
+  gameSeconds=t.seconds+elapsed;
+  if(t.running && !gameRunning){
+    gameRunning=true;
+    if(gameTimerId) clearInterval(gameTimerId);
+    gameTimerId=setInterval(()=>{ gameSeconds++; renderGameTimer(); },1000);
+  }else if(!t.running && gameRunning){
+    gameRunning=false;
+    if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  }
+  renderGameTimer();
+}
 function startGameTimer(){
   if(gameRunning) return;
   gameRunning=true;
   renderGameTimer();
   gameTimerId=setInterval(()=>{ gameSeconds++; renderGameTimer(); },1000);
+  syncTimerToState();
 }
 function stopGameTimer(){
   if(!gameRunning) return;
   gameRunning=false;
   renderGameTimer();
   if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  syncTimerToState();
 }
-function resetGameTimer(){ gameSeconds=0; renderGameTimer(); }
+function resetGameTimer(){ gameSeconds=0; renderGameTimer(); syncTimerToState(); }
 
 /* ===== Gestures ===== */
 function addLongPress(el,onPress){
