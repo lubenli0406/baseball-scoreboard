@@ -64,7 +64,20 @@
       style="width:100%;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:#0a1428;color:#fff;font-size:13px">
     <button id="loadBtn" class="wide">載入影片</button>
     <button id="shareBtn" class="wide" style="background:#1d7a3f">分享直播畫面</button>
-    <h3>左上鏡頭裁切範圍</h3>
+    <h3>本壘鏡頭位置</h3>
+    <div class="row">
+      <button data-preset="tl">左上</button>
+      <button data-preset="tr">右上</button>
+    </div>
+    <div class="row">
+      <button data-preset="main">主畫面</button>
+      <button data-preset="bl">左下</button>
+      <button data-preset="br">右下</button>
+    </div>
+    <h3>裁切位置微調</h3>
+    <div class="row"><button data-act="cropLeft">←</button><button data-act="cropRight">→</button></div>
+    <div class="row"><button data-act="cropUp">↑</button><button data-act="cropDown">↓</button></div>
+    <h3>裁切範圍大小</h3>
     <div class="row"><button data-act="cropWMinus">寬−</button><button data-act="cropWPlus">寬＋</button></div>
     <div class="row"><button data-act="cropHMinus">高−</button><button data-act="cropHPlus">高＋</button></div>
     <h3>好球帶位置</h3>
@@ -92,10 +105,14 @@ const countEl=document.getElementById("count");
 const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
   JSON.parse(localStorage.getItem("rtStrikeZoneBox")||"{}"));
 let pitches=[];
-const crop=Object.assign({w:50,h:50},JSON.parse(localStorage.getItem("rtCrop")||"{}"));
+const crop=Object.assign({x:0,y:0,w:50,h:50},JSON.parse(localStorage.getItem("rtCrop")||"{}"));
 function renderCrop(){
+  crop.x=Math.min(100-crop.w,Math.max(0,crop.x));
+  crop.y=Math.min(100-crop.h,Math.max(0,crop.y));
   video.style.width=(10000/crop.w)+"%";
   video.style.height=(10000/crop.h)+"%";
+  video.style.left=(-crop.x/crop.w*100)+"%";
+  video.style.top=(-crop.y/crop.h*100)+"%";
   localStorage.setItem("rtCrop",JSON.stringify(crop));
   prevFrame=null; trackPts=[]; tracking=false;
 }
@@ -223,6 +240,20 @@ async function applyZoom(delta){
   prevFrame=null; trackPts=[]; tracking=false;
 }
 
+document.querySelectorAll("[data-preset]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const p=btn.dataset.preset;
+    if(p==="main"){ crop.x=0;crop.y=0;crop.w=100;crop.h=100; }
+    else{
+      crop.w=50;crop.h=50;
+      crop.x=(p==="tr"||p==="br")?50:0;
+      crop.y=(p==="bl"||p==="br")?50:0;
+    }
+    renderCrop();
+    hint.textContent="已切換鏡頭位置，微調裁切與好球帶框";
+    hint.style.display="";
+  });
+});
 let autoDetect=true, sensitivity=22;
 document.getElementById("autoBtn").addEventListener("click",e=>{
   autoDetect=!autoDetect;
@@ -236,6 +267,10 @@ const actions={
   cropWMinus:()=>{crop.w=Math.max(15,crop.w-2);renderCrop()},
   cropHPlus:()=>{crop.h=Math.min(100,crop.h+2);renderCrop()},
   cropHMinus:()=>{crop.h=Math.max(15,crop.h-2);renderCrop()},
+  cropLeft:()=>{crop.x-=2;renderCrop()},
+  cropRight:()=>{crop.x+=2;renderCrop()},
+  cropUp:()=>{crop.y-=2;renderCrop()},
+  cropDown:()=>{crop.y+=2;renderCrop()},
   left:()=>{zoneState.cx-=STEP}, right:()=>{zoneState.cx+=STEP},
   up:()=>{zoneState.cy-=STEP}, down:()=>{zoneState.cy+=STEP},
   wPlus:()=>{zoneState.w=Math.min(80,zoneState.w+STEP)},
@@ -278,7 +313,7 @@ function detectLoop(){
   const vw=video.videoWidth, vh=video.videoHeight;
   if(!vw||!vh) return;
   /* 只取左上角鏡頭內容（裁切範圍可調） */
-  dctx.drawImage(video,0,0,vw*crop.w/100,vh*crop.h/100,0,0,DW,DH);
+  dctx.drawImage(video,vw*crop.x/100,vh*crop.y/100,vw*crop.w/100,vh*crop.h/100,0,0,DW,DH);
   const frame=dctx.getImageData(0,0,DW,DH).data;
   if(prevFrame){
     /* ROI：好球帶向外擴一倍 */
