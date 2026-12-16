@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>直播好球帶偵測</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100dvh;background:#000;color:#fff;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif}
+  #wrap{display:flex;height:100dvh}
+  #stage{position:relative;flex:1;overflow:hidden;background:#111}
+  video{position:absolute;left:0;top:0;width:200%;height:200%;object-fit:fill}
+  #zone{position:absolute;border:3px solid #fff;border-radius:4px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);
+    transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+  #zone::before,#zone::after{content:"";position:absolute;background:rgba(255,255,255,.35)}
+  #zone::before{left:33.33%;top:0;width:33.33%;height:100%;
+    border-left:1px solid rgba(255,255,255,.35);border-right:1px solid rgba(255,255,255,.35)}
+  #zone::after{top:33.33%;left:0;height:33.33%;width:100%;
+    border-top:1px solid rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.35)}
+  .pitch{position:absolute;width:26px;height:26px;border-radius:50%;
+    transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+    border:2px solid #fff;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
+  .pitch.strike{background:rgba(40,200,90,.9)}
+  .pitch.ball{background:rgba(230,50,50,.9)}
+  .pitch.last{width:34px;height:34px;font-size:16px;box-shadow:0 0 0 3px #ffd43b}
+  #hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;
+    background:rgba(0,0,0,.55);padding:6px 14px;border-radius:999px;font-size:14px;
+    font-weight:700;white-space:nowrap;pointer-events:none}
+  #panel{width:132px;flex:none;background:#0a1428;display:flex;flex-direction:column;
+    gap:8px;padding:10px 8px;overflow-y:auto}
+  #panel h3{margin:4px 0 0;font-size:13px;color:#a8bdd8;text-align:center;letter-spacing:.1em}
+  .row{display:flex;gap:6px}
+  button{flex:1;padding:12px 0;font-size:17px;font-weight:900;color:#fff;
+    background:#16294d;border:1px solid rgba(255,255,255,.35);border-radius:10px;cursor:pointer}
+  button:active{background:#24509c}
+  button.wide{width:100%}
+  #count{text-align:center;font-size:15px;font-weight:800;line-height:1.5}
+  #count .g{color:#30df82}#count .r{color:#ff6b6b}
+  #startBtn{background:#1d7a3f}
+  @media (orientation:portrait){
+    #wrap{flex-direction:column}
+    #panel{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center}
+    #panel h3{width:100%}
+    .row{flex:1;min-width:120px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <video id="cam" autoplay playsinline muted></video>
+    <div id="zone"></div>
+    <div id="hint">載入直播或分享畫面後自動偵測</div>
+  </div>
+  <div id="panel">
+    <h3>直播影片 URL</h3>
+    <input id="urlInput" type="url" placeholder="貼上直播 URL"
+      value="https://www.youtube.com/watch?v=es_QbAWqLdk&list=PLOjRbhP0btj8&index=3"
+      style="width:100%;padding:10px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:#0a1428;color:#fff;font-size:13px">
+    <button id="loadBtn" class="wide">載入影片</button>
+    <button id="shareBtn" class="wide" style="background:#1d7a3f">分享直播畫面</button>
+    <h3>左上鏡頭裁切範圍</h3>
+    <div class="row"><button data-act="cropWMinus">寬−</button><button data-act="cropWPlus">寬＋</button></div>
+    <div class="row"><button data-act="cropHMinus">高−</button><button data-act="cropHPlus">高＋</button></div>
+    <h3>好球帶位置</h3>
+    <div class="row"><button data-act="left">←</button><button data-act="right">→</button></div>
+    <div class="row"><button data-act="up">↑</button><button data-act="down">↓</button></div>
+    <h3>好球帶大小</h3>
+    <div class="row"><button data-act="wMinus">寬−</button><button data-act="wPlus">寬＋</button></div>
+    <div class="row"><button data-act="hMinus">高−</button><button data-act="hPlus">高＋</button></div>
+    <h3>自動偵測</h3>
+    <button id="autoBtn" class="wide">自動偵測：開</button>
+    <div class="row"><button data-act="sensMinus">靈敏−</button><button data-act="sensPlus">靈敏＋</button></div>
+    <h3>記錄</h3>
+    <div id="count"><span class="g">好球 0</span><br><span class="r">壞球 0</span></div>
+    <div class="row"><button data-act="undo">復原</button><button data-act="clear">清除</button></div>
+  </div>
+</div>
+<script>
+const stage=document.getElementById("stage");
+const video=document.getElementById("cam");
+const zone=document.getElementById("zone");
+const hint=document.getElementById("hint");
+const countEl=document.getElementById("count");
+
+/* 好球帶：中心與大小以 stage 百分比表示，存 localStorage */
+const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
+  JSON.parse(localStorage.getItem("rtStrikeZoneBox")||"{}"));
+let pitches=[];
+const crop=Object.assign({w:50,h:50},JSON.parse(localStorage.getItem("rtCrop")||"{}"));
+function renderCrop(){
+  video.style.width=(10000/crop.w)+"%";
+  video.style.height=(10000/crop.h)+"%";
+  localStorage.setItem("rtCrop",JSON.stringify(crop));
+  prevFrame=null; trackPts=[]; tracking=false;
+}
+let track=null, zoomLevel=1, cssZoom=1;
+
+function renderZone(){
+  zone.style.left=zoneState.cx+"%";
+  zone.style.top=zoneState.cy+"%";
+  zone.style.width=zoneState.w+"%";
+  zone.style.height=zoneState.h+"%";
+  localStorage.setItem("rtStrikeZoneBox",JSON.stringify(zoneState));
+}
+function isStrike(x,y){
+  /* 球只要碰到白線就算好球：判定範圍向外擴一個球半徑
+     （球徑約 7.3cm，好球帶寬約 43cm、高約 60cm） */
+  return Math.abs(x-zoneState.cx)<=zoneState.w/2+zoneState.w*0.085 &&
+         Math.abs(y-zoneState.cy)<=zoneState.h/2+zoneState.h*0.06;
+}
+let pitchRef=null;
+try{
+  firebase.initializeApp({apiKey:"AIzaSyDSmrVOB-fkVZ2gGpW1i-T0kTutbt1nkNc",authDomain:"baseball-scoreboard-2e8e1.firebaseapp.com",databaseURL:"https://baseball-scoreboard-2e8e1-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"baseball-scoreboard-2e8e1",storageBucket:"baseball-scoreboard-2e8e1.firebasestorage.app",messagingSenderId:"705407067271",appId:"1:705407067271:web:038af55cf9a2d5ee7fc422"});
+  pitchRef=firebase.database().ref("scoreboard/pitchTrack");
+  pitchRef.on("value",snap=>{
+    const v=snap.val();
+    if(v&&Array.isArray(v.list)&&v.list.length===0&&pitches.length){
+      pitches=[]; renderPitches();
+    }
+  });
+}catch(e){}
+function syncPitches(){
+  if(!pitchRef) return;
+  const list=pitches.map(p=>({
+    nx:(p.x-(zoneState.cx-zoneState.w/2))/zoneState.w,
+    ny:(p.y-(zoneState.cy-zoneState.h/2))/zoneState.h
+  }));
+  pitchRef.set({list,at:Date.now()});
+}
+/* 換打者／換局／球數重置時，sz 端自己清掉落點並同步空清單，
+   否則下一球同步會把上一位打者的落點全部帶回 main */
+let __lastBatterKey=null, __lastCountKey=null;
+try{
+  firebase.database().ref("scoreboard/state").on("value",snap=>{
+    const st=snap.val()||{};
+    const batterKey=(st.inning||1)+"|"+(st.half||"top")+"|"+(st.bp2Index||0);
+    const countKey=(st.balls||0)+"-"+(st.strikes||0);
+    const shouldClear=(__lastBatterKey!==null&&batterKey!==__lastBatterKey)||
+      (__lastCountKey!==null&&countKey==="0-0"&&__lastCountKey!=="0-0");
+    __lastBatterKey=batterKey; __lastCountKey=countKey;
+    if(shouldClear){ pitches=[]; renderPitches(true); }
+  });
+}catch(e){}
+function renderPitches(sync){
+  stage.querySelectorAll(".pitch").forEach(n=>n.remove());
+  let s=0,b=0;
+  pitches.forEach((p,i)=>{
+    const strike=isStrike(p.x,p.y);
+    strike?s++:b++;
+    const d=document.createElement("div");
+    d.className="pitch "+(strike?"strike":"ball")+(i===pitches.length-1?" last":"");
+    d.style.left=p.x+"%"; d.style.top=p.y+"%";
+    d.textContent=i+1;
+    stage.appendChild(d);
+  });
+  countEl.innerHTML=`<span class="g">好球 ${s}</span><br><span class="r">壞球 ${b}</span>`;
+  if(sync) syncPitches();
+}
+
+/* 點畫面記錄球位置 */
+stage.addEventListener("pointerdown",e=>{
+  const r=stage.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*100;
+  const y=(e.clientY-r.top)/r.height*100;
+  pitches.push({x,y});
+  hint.style.display="none";
+  renderPitches(true);
+});
+
+/* 直播來源：YouTube 等平台不允許網頁直接讀取影片像素（跨來源限制），
+   需用「分享直播畫面」把直播分頁分享進來再裁切左上鏡頭；
+   直接的 mp4/m3u8 連結則可直接載入讀取。 */
+document.getElementById("loadBtn").addEventListener("click",()=>{
+  const url=document.getElementById("urlInput").value.trim();
+  if(!url) return;
+  if(/youtube\.com|youtu\.be|twitch\.tv|facebook\.com/.test(url)){
+    window.open(url,"_blank");
+    hint.textContent="已開啟直播分頁：回到本頁按「分享直播畫面」，選該分頁";
+    hint.style.display="";
+    return;
+  }
+  video.removeAttribute("srcObject");
+  video.srcObject=null;
+  video.crossOrigin="anonymous";
+  video.src=url;
+  video.play().catch(()=>{});
+  hint.textContent="影片載入中（需來源允許跨來源讀取）";
+  hint.style.display="";
+});
+document.getElementById("shareBtn").addEventListener("click",async()=>{
+  try{
+    const stream=await navigator.mediaDevices.getDisplayMedia({
+      video:{frameRate:{ideal:30}},audio:false});
+    video.srcObject=stream;
+    document.getElementById("shareBtn").textContent="畫面分享中";
+    hint.textContent="已讀取直播畫面：調整左上裁切與好球帶框";
+    hint.style.display="";
+  }catch(err){
+    hint.textContent="分享失敗："+err.name;
+    hint.style.display="";
+  }
+});
+
+/* 變焦：優先用相機硬體 zoom，不支援改 CSS 放大 */
+async function applyZoom(delta){
+  if(track){
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.zoom){
+      zoomLevel=Math.min(caps.zoom.max,Math.max(caps.zoom.min,zoomLevel+delta));
+      try{ await track.applyConstraints({advanced:[{zoom:zoomLevel}]});
+        prevFrame=null; trackPts=[]; tracking=false; return; }catch(e){}
+    }
+  }
+  cssZoom=Math.min(6,Math.max(1,cssZoom+delta));
+  video.style.transform=`scale(${cssZoom})`;
+  /* 變焦改變畫面映射，舊的差分基準幀作廢，避免誤判移動 */
+  prevFrame=null; trackPts=[]; tracking=false;
+}
+
+let autoDetect=true, sensitivity=22;
+document.getElementById("autoBtn").addEventListener("click",e=>{
+  autoDetect=!autoDetect;
+  e.currentTarget.textContent="自動偵測："+(autoDetect?"開":"關");
+  hint.textContent=autoDetect?"自動偵測中：球進本壘自動記錄":"手動模式：點畫面記錄";
+  hint.style.display="";
+});
+const STEP=1.2;
+const actions={
+  cropWPlus:()=>{crop.w=Math.min(100,crop.w+2);renderCrop()},
+  cropWMinus:()=>{crop.w=Math.max(15,crop.w-2);renderCrop()},
+  cropHPlus:()=>{crop.h=Math.min(100,crop.h+2);renderCrop()},
+  cropHMinus:()=>{crop.h=Math.max(15,crop.h-2);renderCrop()},
+  left:()=>{zoneState.cx-=STEP}, right:()=>{zoneState.cx+=STEP},
+  up:()=>{zoneState.cy-=STEP}, down:()=>{zoneState.cy+=STEP},
+  wPlus:()=>{zoneState.w=Math.min(80,zoneState.w+STEP)},
+  wMinus:()=>{zoneState.w=Math.max(5,zoneState.w-STEP)},
+  hPlus:()=>{zoneState.h=Math.min(95,zoneState.h+STEP)},
+  hMinus:()=>{zoneState.h=Math.max(8,zoneState.h-STEP)},
+  sensPlus:()=>{sensitivity=Math.max(10,sensitivity-4);hint.textContent="靈敏度 "+(50-sensitivity);hint.style.display=""},
+  sensMinus:()=>{sensitivity=Math.min(60,sensitivity+4);hint.textContent="靈敏度 "+(50-sensitivity);hint.style.display=""},
+  undo:()=>{pitches.pop()},
+  clear:()=>{pitches=[]}
+};
+document.querySelectorAll("[data-act]").forEach(btn=>{
+  let timer=null;
+  const run=()=>{ actions[btn.dataset.act](); if(btn.dataset.act==="undo"||btn.dataset.act==="clear") renderPitches(true); renderZone(); renderPitches(); };
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault(); run();
+    timer=setInterval(run,120); /* 長按連續調整 */
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+    btn.addEventListener(ev,()=>{ if(timer)clearInterval(timer); timer=null; syncPitches(); }));
+});
+
+/* ===== 自動偵測：畫面差分追蹤移動中的球 =====
+   中外野視角：球由投手往本壘移動、逐漸變大。
+   在好球帶周邊區域找移動像素重心，連續追蹤；
+   移動停止（進手套）時，以最後穩定位置記錄為該球落點。 */
+const diffCanvas=document.createElement("canvas");
+const DW=160, DH=90;
+diffCanvas.width=DW; diffCanvas.height=DH;
+const dctx=diffCanvas.getContext("2d",{willReadFrequently:true});
+let prevFrame=null, trackPts=[], lastMotionAt=0, lastRecordAt=0, tracking=false;
+
+function detectLoop(){
+  requestAnimationFrame(detectLoop);
+  if(!autoDetect||!video.srcObject||video.readyState<2) return;
+  /* 只取畫面上真正看得到的那塊來差分，座標才和好球帶框同一套：
+     先算 object-fit:cover 裁掉的部分，再算 CSS 變焦（硬體變焦不支援時）
+     放大後只剩中央 1/cssZoom。直接 drawImage 整張原始畫面會讓落點
+     被壓向中心，邊緣球的好壞球可能判反。 */
+  const vw=video.videoWidth, vh=video.videoHeight;
+  if(!vw||!vh) return;
+  /* 只取左上角鏡頭內容（裁切範圍可調） */
+  dctx.drawImage(video,0,0,vw*crop.w/100,vh*crop.h/100,0,0,DW,DH);
+  const frame=dctx.getImageData(0,0,DW,DH).data;
+  if(prevFrame){
+    /* ROI：好球帶向外擴一倍 */
+    const x0=Math.max(0,(zoneState.cx-zoneState.w)/100*DW);
+    const x1=Math.min(DW,(zoneState.cx+zoneState.w)/100*DW);
+    const y0=Math.max(0,(zoneState.cy-zoneState.h)/100*DH);
+    const y1=Math.min(DH,(zoneState.cy+zoneState.h)/100*DH);
+    const now=performance.now();
+    /* 只偵測球：先把移動像素切成連通區塊，只留「小而接近圓形」的區塊
+       （球），打者揮棒、捕手、跑者都是大區塊或細長區塊，直接排除。
+       再要求軌跡連續、速度合理、整體往下（球往本壘飛），
+       隨機小噪點湊不出這種軌跡，不會被記錄。 */
+    const mask=new Uint8Array(DW*DH);
+    for(let y=Math.floor(y0);y<y1;y++){
+      for(let x=Math.floor(x0);x<x1;x++){
+        const i=(y*DW+x)*4;
+        const d=Math.abs(frame[i]-prevFrame[i])+
+                Math.abs(frame[i+1]-prevFrame[i+1])+
+                Math.abs(frame[i+2]-prevFrame[i+2]);
+        const r=frame[i],g=frame[i+1],b=frame[i+2];
+        const bright=(r+g+b)/3;
+        const sat=Math.max(r,g,b)-Math.min(r,g,b);
+        if(d>sensitivity*3&&bright>=125&&sat<=65) mask[y*DW+x]=1;
+      }
+    }
+    const seen=new Uint8Array(DW*DH);
+    const cands=[];
+    for(let y=Math.floor(y0);y<y1;y++){
+      for(let x=Math.floor(x0);x<x1;x++){
+        const idx=y*DW+x;
+        if(!mask[idx]||seen[idx]) continue;
+        /* BFS 連通區塊 */
+        let n=0,sx=0,sy=0,bright=0,sat=0;
+        let minx=x,maxx=x,miny=y,maxy=y;
+        const stack=[idx]; seen[idx]=1;
+        while(stack.length){
+          const cur=stack.pop();
+          const cx0=cur%DW, cy0=(cur/DW)|0;
+          n++; sx+=cx0; sy+=cy0;
+          const pi=cur*4;
+          const r=frame[pi],g=frame[pi+1],b=frame[pi+2];
+          bright+=(r+g+b)/3;
+          sat+=Math.max(r,g,b)-Math.min(r,g,b);
+          if(cx0<minx)minx=cx0; if(cx0>maxx)maxx=cx0;
+          if(cy0<miny)miny=cy0; if(cy0>maxy)maxy=cy0;
+          const nb=[cur-1,cur+1,cur-DW,cur+DW];
+          for(const q of nb){
+            if(q<0||q>=DW*DH||seen[q]||!mask[q]) continue;
+            const qx=q%DW;
+            if(Math.abs(qx-cx0)>1) continue;
+            seen[q]=1; stack.push(q);
+          }
+        }
+        const bw=maxx-minx+1, bh=maxy-miny+1;
+        /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
+           允許略為拉長）、平均亮度偏高（白球） */
+        if(n>=2&&n<=100&&bw<=16&&bh<=16&&
+           Math.max(bw,bh)/Math.min(bw,bh)<=3.2){
+          cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
+        }
+      }
+    }
+    /* 從候選中挑最像延續軌跡的那個：靠近預測位置、大小相近 */
+    let pick=null;
+    if(cands.length){
+      if(trackPts.length){
+        const last=trackPts[trackPts.length-1];
+        const prev=trackPts[trackPts.length-2]||last;
+        const px=last.x+(last.x-prev.x), py=last.y+(last.y-prev.y);
+        let best=1e9;
+        for(const c of cands){
+          const dist=Math.hypot(c.x-px,c.y-py);
+          if(dist<18&&dist<best){ best=dist; pick=c; }
+        }
+      }else{
+        const upper=cands.filter(c=>c.y<=zoneState.cy+zoneState.h*0.3);
+        if(upper.length){
+          upper.sort((a,b)=>a.n-b.n);
+          pick=upper[0];
+        }
+      }
+    }
+    if(pick){
+      trackPts.push({x:pick.x,y:pick.y,t:now});
+      if(trackPts.length>40) trackPts.shift();
+      tracking=true; lastMotionAt=now;
+    }else if(tracking&&now-lastMotionAt>150){
+      tracking=false;
+      const pts=trackPts; trackPts=[];
+      /* 軌跡驗證：點數夠、時間合理、真的有移動、整體不往上飛 */
+      const dur=pts[pts.length-1].t-pts[0].t;
+      const disp=Math.hypot(pts[pts.length-1].x-pts[0].x,
+                            pts[pts.length-1].y-pts[0].y);
+      const ok=pts.length>=2&&dur>=30&&dur<=1200&&
+        disp>=4&&disp/(dur/1000)>=10&&
+        pts[pts.length-1].y>=pts[0].y-1;
+      if(ok&&now-lastRecordAt>1500){
+        const last=pts[pts.length-1];
+        const prev=pts[pts.length-2]||last;
+        const px=last.x+(last.x-prev.x)*0.5;
+        const py=last.y+(last.y-prev.y)*0.5;
+        pitches.push({x:px,y:py});
+        lastRecordAt=now;
+        hint.style.display="none";
+        renderPitches(true);
+        if(navigator.vibrate) navigator.vibrate(60);
+      }
+    }
+  }
+  prevFrame=frame;
+}
+requestAnimationFrame(detectLoop);
+
+
+/* 螢幕不休眠 */
+(function(){
+  async function req(){
+    try{ if("wakeLock" in navigator&&document.visibilityState==="visible")
+      await navigator.wakeLock.request("screen"); }catch(e){}
+  }
+  req(); document.addEventListener("visibilitychange",req);
+})();
+
+renderZone(); renderCrop(); renderPitches();
+</script>
+</body>
+</html>
