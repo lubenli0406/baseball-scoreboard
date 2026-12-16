@@ -103,6 +103,12 @@ let pitchRef=null;
 try{
   firebase.initializeApp({apiKey:"AIzaSyDSmrVOB-fkVZ2gGpW1i-T0kTutbt1nkNc",authDomain:"baseball-scoreboard-2e8e1.firebaseapp.com",databaseURL:"https://baseball-scoreboard-2e8e1-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"baseball-scoreboard-2e8e1",storageBucket:"baseball-scoreboard-2e8e1.firebasestorage.app",messagingSenderId:"705407067271",appId:"1:705407067271:web:038af55cf9a2d5ee7fc422"});
   pitchRef=firebase.database().ref("scoreboard/pitchTrack");
+  pitchRef.on("value",snap=>{
+    const v=snap.val();
+    if(v&&Array.isArray(v.list)&&v.list.length===0&&pitches.length){
+      pitches=[]; renderPitches();
+    }
+  });
 }catch(e){}
 function syncPitches(){
   if(!pitchRef) return;

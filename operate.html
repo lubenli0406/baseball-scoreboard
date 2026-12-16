@@ -965,6 +965,9 @@ const APP_META = {
     body.portrait-dismissed .orientation-warning{ display:none !important; }
     body.portrait-dismissed .stage{ display:flex !important; }
   }
+
+  .flash-btn.sz-reset{ background:linear-gradient(180deg,#334155,#1e293b) !important;
+    color:#e2e8f0 !important; font-size:3.2vh !important; }
 </style>
 </head>
 
@@ -1099,6 +1102,7 @@ const APP_META = {
           <div class="flash-btns">
             <button class="flash-btn walk" data-flash="walk">保送</button>
             <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
+            <button class="flash-btn sz-reset" id="szResetBtn" type="button">好球帶重置</button>
           </div>
         </div>
         </div>
@@ -2172,7 +2176,17 @@ function bindEvents(){
     });
   });
 
-  document.querySelectorAll(".flash-btn").forEach(btn=>{
+  const szResetBtn=document.getElementById("szResetBtn");
+  if(szResetBtn) szResetBtn.addEventListener("click",()=>{
+    try{
+      if(window.firebase&&firebase.apps.length){
+        firebase.database().ref("scoreboard/pitchTrack").set({list:[],at:Date.now()});
+      }
+    }catch(e){}
+    szResetBtn.textContent="已重置";
+    setTimeout(()=>{szResetBtn.textContent="好球帶重置";},1200);
+  });
+  document.querySelectorAll(".flash-btn[data-flash]").forEach(btn=>{
     btn.addEventListener("click",()=>{
       if(btn.dataset.flash==="walk"){
         state.balls=0; state.strikes=0;
