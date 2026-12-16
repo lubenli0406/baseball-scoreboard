@@ -191,7 +191,7 @@ async function applyZoom(delta){
   prevFrame=null; trackPts=[]; tracking=false;
 }
 
-let autoDetect=true, sensitivity=28;
+let autoDetect=true, sensitivity=22;
 document.getElementById("autoBtn").addEventListener("click",e=>{
   autoDetect=!autoDetect;
   e.currentTarget.textContent="自動偵測："+(autoDetect?"開":"關");
@@ -299,9 +299,9 @@ function detectLoop(){
         const bw=maxx-minx+1, bh=maxy-miny+1;
         /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
            允許略為拉長）、平均亮度偏高（白球） */
-        if(n>=3&&n<=45&&bw<=11&&bh<=11&&
-           Math.max(bw,bh)/Math.min(bw,bh)<=2.2&&
-           bright/n>=150&&sat/n<=45){
+        if(n>=3&&n<=80&&bw<=14&&bh<=14&&
+           Math.max(bw,bh)/Math.min(bw,bh)<=2.8&&
+           bright/n>=115&&sat/n<=70){
           cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
         }
       }
@@ -319,7 +319,7 @@ function detectLoop(){
           if(dist<18&&dist<best){ best=dist; pick=c; }
         }
       }else{
-        const upper=cands.filter(c=>c.y<=zoneState.cy);
+        const upper=cands.filter(c=>c.y<=zoneState.cy+zoneState.h*0.3);
         if(upper.length){
           upper.sort((a,b)=>a.n-b.n);
           pick=upper[0];
@@ -337,9 +337,9 @@ function detectLoop(){
       const dur=pts[pts.length-1].t-pts[0].t;
       const disp=Math.hypot(pts[pts.length-1].x-pts[0].x,
                             pts[pts.length-1].y-pts[0].y);
-      const ok=pts.length>=3&&dur>=60&&dur<=800&&
-        disp>=6&&disp/(dur/1000)>=18&&
-        pts[pts.length-1].y>=pts[0].y+2;
+      const ok=pts.length>=3&&dur>=50&&dur<=1200&&
+        disp>=4&&disp/(dur/1000)>=10&&
+        pts[pts.length-1].y>=pts[0].y-1;
       if(ok&&now-lastRecordAt>1500){
         const recent=pts.slice(-5);
         const px=recent.reduce((a,p)=>a+p.x,0)/recent.length;
