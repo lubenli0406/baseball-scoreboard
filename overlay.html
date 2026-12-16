@@ -7,7 +7,7 @@
 <!--
   用法（OBS / 導播軟體瀏覽器來源）：
   1. 把這個檔案放進你的 baseball-scoreboard repo（例如 overlay.html），推上 GitHub Pages。
-  2. 瀏覽器來源尺寸設 800x600，背景保持透明，不要勾「以透明背景以外的方式顯示」。
+  2. 瀏覽器來源尺寸設 800x600，預設綠幕背景，導播機開 chroma key 去背；OBS 支援透明來源時在網址加 ?bg=transparent。
   3. 先用 overlay.html?demo=1 預覽版面；已接上你計分板原本的 Firebase 設定與 scoreboard/state 路徑，唯讀訂閱。
   4. 沒有收到第一筆資料前，畫面完全空白，不會閃預設比分或假名。
      「兩出局」提示只在出局數真的從非 2 變成 2 時出現一次，重新載入不會播。
@@ -16,10 +16,14 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%;
-    background: transparent;
+    /* 預設綠幕背景供導播機去背（chroma key）；OBS 支援透明時加 ?bg=transparent */
+    background: #00ff00;
     overflow: hidden;
     font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   }
+  body.transparent { background: transparent; }
+  body.magenta { background: #ff00ff; }
+  body.black { background: #000; }
   /* 預覽用：?bg=field 時才有球場色背景，正式疊加不要加 */
   body.field {
     background:
@@ -110,7 +114,7 @@
     border: 2.5px solid rgba(255,255,255,.75);
     background: transparent;
   }
-  .dot.on.b { background: #37c978; border-color: #8fe6b6; }
+  .dot.on.b { background: #2ea6ff; border-color: #9fd6ff; }
   .dot.on.s { background: #ffc93c; border-color: #ffe08a; }
   .dot.on.o { background: #e33b3b; border-color: #ff9a9a; }
 
@@ -268,7 +272,10 @@ function fit() {
 addEventListener("resize", fit);
 
 const params = new URLSearchParams(location.search);
-if (params.has("bg")) document.body.classList.add("field");
+const bg = params.get("bg");
+if (bg === "field") document.body.classList.add("field");
+else if (bg === "transparent" || bg === "magenta" || bg === "black") document.body.classList.add(bg);
+/* 無參數：綠幕背景，導播機用 chroma key 去背 */
 
 if (params.has("demo")) {
   /* 示範模式：模擬一局的進程，方便先看版面與切換效果 */
