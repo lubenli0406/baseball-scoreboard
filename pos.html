@@ -61,8 +61,10 @@
     font-size:clamp(16px, 2.73cqw, 64px);
     font-weight:900;
     letter-spacing:.04em;
-    -webkit-text-stroke:.2em #000;
-    paint-order:stroke fill;
+    background:rgba(0,10,30,.62);
+    border:1px solid rgba(255,255,255,.45);
+    border-radius:999px;
+    padding:.12em .55em;
     text-shadow:0 2px 4px rgba(0,0,0,.8);
     white-space:nowrap;
     z-index:25;
@@ -88,6 +90,18 @@
   #boardTitle{ font-size:3cqw; color:#ffd43b; margin-bottom:.5cqw; }
   #boardTeams{ font-size:3.6cqw; }
   #boardTeams .vs{ color:#ffd43b; margin:0 .6em; font-size:.8em; }
+
+  #boardScore{ font-size:2.6cqw; color:#fff; margin-top:.4cqw; }
+  #connStatus{ position:absolute; left:1.2cqw; top:1.2cqw; z-index:30; color:#a8bdd8;
+    font-size:clamp(11px,1.6cqw,16px); font-weight:700; background:rgba(0,0,0,.5);
+    padding:.3em .8em; border-radius:999px; pointer-events:none; }
+  #connStatus.live{ color:#30df82; }
+  #connStatus.error{ color:#ff6b6b; }
+  #stage.offline{ outline:4px solid #ff3b30; outline-offset:-4px; }
+  #tools{ position:absolute; right:1.2cqw; top:1.2cqw; z-index:30; display:flex; gap:.6cqw; }
+  #tools button{ font-size:clamp(11px,1.6cqw,16px); font-weight:800; color:#fff;
+    background:rgba(0,10,30,.65); border:1px solid rgba(255,255,255,.45);
+    border-radius:999px; padding:.35em .9em; cursor:pointer; }
 </style>
 </head>
 
@@ -99,6 +113,12 @@
       <div id="boardInfo">
         <div id="boardTitle"></div>
         <div id="boardTeams"></div>
+        <div id="boardScore"></div>
+      </div>
+      <div id="connStatus">連線中...</div>
+      <div id="tools">
+        <button id="lockBtn" type="button">🔒 已鎖定</button>
+        <button id="resetBtn" type="button">重置位置</button>
       </div>
     </div>
   </div>
@@ -118,7 +138,9 @@ const nameOffsets = { "3B":{x:22.667,y:69.5}, SS:{x:37.333,y:61.8}, "2B":{x:60.0
 const posMap = {
   "投手":"P","捕手":"C","一壘":"1B","二壘":"2B","三壘":"3B","游擊":"SS",
   "左外野":"LF","中外野":"CF","右外野":"RF",
-  "P":"P","C":"C","1B":"1B","2B":"2B","3B":"3B","SS":"SS","LF":"LF","CF":"CF","RF":"RF"
+  "P":"P","C":"C","1B":"1B","2B":"2B","3B":"3B","SS":"SS","LF":"LF","CF":"CF","RF":"RF",
+  "投":"P","捕":"C","一壘手":"1B","二壘手":"2B","三壘手":"3B","游擊手":"SS",
+  "左外":"LF","中堅":"CF","中外":"CF","右外":"RF","左":"LF","中":"CF","右":"RF"
 };
 
 const defaultState = {
@@ -139,6 +161,8 @@ const defaultState = {
   ]
 };
 let state = { ...defaultState };
+let hasData = false;
+let dragLocked = true;
 
 const stage = document.getElementById("stage");
 const app = document.getElementById("app");
@@ -149,7 +173,7 @@ function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
 function loadLocal(){
   try{
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(parsed && typeof parsed === "object") state = { ...defaultState, ...parsed };
+    if(parsed && typeof parsed === "object"){ state = { ...defaultState, ...parsed }; hasData = true; }
   }catch(_){}
 }
 
@@ -171,14 +195,33 @@ function initFirebase(){
       const remote = snap.val();
       if(remote && typeof remote === "object"){
         state = { ...defaultState, ...remote };
+        hasData = true;
+        const cs=document.getElementById("connStatus");
+        const t=new Date();
+        cs.textContent="即時同步 "+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+":"+String(t.getSeconds()).padStart(2,"0");
+        cs.className="live";
+        stage.classList.remove("offline");
         render();
       }
+    }, ()=>{
+      const cs=document.getElementById("connStatus");
+      cs.textContent="連線失敗";
+      cs.className="error";
+      stage.classList.add("offline");
     });
   }catch(_){}
 }
 
 window.addEventListener("storage", (e)=>{
-  if(e.key === STORAGE_KEY){ loadLocal(); render(); }
+  if(e.key === STORAGE_KEY){ document.getElementById("lockBtn").addEventListener("click", (e)=>{
+  dragLocked = !dragLocked;
+  e.currentTarget.textContent = dragLocked ? "🔒 已鎖定" : "🔓 可拖曳";
+});
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  Object.keys(labelAnchors).forEach(k=>{ try{ localStorage.removeItem(posKey(k)); }catch(_){} });
+  render();
+});
+loadLocal(); render(); }
 });
 
 /* ===== 拖曳位置記憶 ===== */
@@ -207,6 +250,7 @@ function bindDrag(el, pos){
     };
   }
   el.addEventListener("pointerdown", (e)=>{
+    if(dragLocked) return;
     if(e.pointerType==="mouse" && e.button!==0) return;
     e.preventDefault(); e.stopPropagation();
     el.setPointerCapture(e.pointerId);
@@ -242,7 +286,7 @@ function buildPlayers(){
     if(!p || !p.name) return;
     const key = posMap[String(p.pos||"").trim().toUpperCase()];
     if(!key) return;
-    out[key] = {name:String(p.name).trim(), order:String(p.order || i+1)};
+    out[key] = {name:String(p.name).trim(), number:String(p.number||"").trim(), order:String(p.order || i+1)};
   });
   if(!out.P){
     const pn = String(state.team1Pitcher || "").trim();
@@ -251,9 +295,15 @@ function buildPlayers(){
   return out;
 }
 
-function fmtName(o){ return o.name; }
+function fmtName(o){ return (o.number?o.number+" ":"")+o.name; }
 
 function renderBoard(){
+  if(!hasData){
+    document.getElementById("boardTitle").textContent = "";
+    document.getElementById("boardTeams").textContent = "";
+    document.getElementById("boardScore").textContent = "";
+    return;
+  }
   document.getElementById("boardTitle").textContent = state.gameTitle || "";
   const teams = document.getElementById("boardTeams");
   teams.textContent = "";
@@ -265,10 +315,14 @@ function renderBoard(){
   const b = document.createElement("span");
   b.textContent = state.team2Name || "";
   teams.append(a, vs, b);
+  const half = state.half === "bot" ? "下" : "上";
+  document.getElementById("boardScore").textContent = hasData
+    ? `${state.inning||1}局${half} · ${state.score1??0} : ${state.score2??0}` : "";
 }
 
 function render(){
   renderBoard();
+  if(!hasData) return;
   app.querySelectorAll(".player").forEach(n=>n.remove());
   const players = buildPlayers();
   Object.keys(players).forEach(key=>{
