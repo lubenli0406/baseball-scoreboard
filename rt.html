@@ -55,6 +55,9 @@
   <div id="stage">
     <video id="cam" autoplay playsinline muted></video>
     <div id="zone"></div>
+    <div id="ver" style="position:absolute;right:10px;bottom:8px;z-index:7;
+      background:rgba(0,0,0,.55);padding:3px 10px;border-radius:999px;
+      font-size:12px;font-weight:700;color:#a8bdd8;pointer-events:none"></div>
     <div id="hint">載入直播或分享畫面後自動偵測</div>
   </div>
   <div id="panel">
@@ -95,6 +98,8 @@
   </div>
 </div>
 <script>
+const VERSION="rt v2026.12.16-2308";
+document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
 const zone=document.getElementById("zone");
