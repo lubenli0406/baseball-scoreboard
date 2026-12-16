@@ -6,6 +6,7 @@
 <title>直播好球帶偵測</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100dvh;background:#000;color:#fff;overflow:hidden;
@@ -100,7 +101,7 @@
   </div>
 </div>
 <script>
-const VERSION="rt v2026.12.16-2320";
+const VERSION="rt v2026.12.16-2324";
 document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
@@ -112,6 +113,65 @@ const countEl=document.getElementById("count");
 const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
   JSON.parse(localStorage.getItem("rtStrikeZoneBox")||"{}"));
 let pitches=[];
+/* 投手骨架（MediaPipe Pose）：抓投球手腕速度峰值判定出手點，
+   出手後 1.2 秒內的球軌跡才記錄，起點需靠近出手點 */
+let releaseInfo=null, wristHist=[], poseReady=false, poseBusy=false;
+const poseCanvas=document.createElement("canvas");
+poseCanvas.width=320; poseCanvas.height=180;
+let pose=null;
+try{
+  pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose/"+f});
+  pose.setOptions({modelComplexity:0,smoothLandmarks:true,
+    minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+  pose.onResults(res=>{
+    poseBusy=false;
+    const lm=res.poseLandmarks;
+    if(!lm) return;
+    poseReady=true;
+    /* 畫骨架（偵錯顯示時） */
+    if(showDebug){
+      const dc=document.getElementById("dbg").getContext("2d");
+      dc.strokeStyle="rgba(77,171,247,.8)"; dc.lineWidth=2;
+      const pairs=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+      for(const [a,b] of pairs){
+        dc.beginPath();
+        dc.moveTo(lm[a].x*320,lm[a].y*180);
+        dc.lineTo(lm[b].x*320,lm[b].y*180);
+        dc.stroke();
+      }
+      dc.fillStyle="#ff6b6b";
+      for(const i of [15,16]){dc.beginPath();dc.arc(lm[i].x*320,lm[i].y*180,4,0,7);dc.fill();}
+    }
+    /* 投球手：取較高且移動較快的手腕 */
+    const now=performance.now();
+    const wrists=[15,16].map(i=>({x:lm[i].x*100,y:lm[i].y*100,i}));
+    wristHist.push({t:now,w:wrists});
+    if(wristHist.length>12) wristHist.shift();
+    if(wristHist.length>=4){
+      const old=wristHist[wristHist.length-4];
+      for(let k=0;k<2;k++){
+        const dx=wrists[k].x-old.w[k].x, dy=wrists[k].y-old.w[k].y;
+        const dt=(now-old.t)/1000;
+        const speed=Math.hypot(dx,dy)/Math.max(dt,0.01);
+        /* 手腕快速往前下方揮動 = 出手 */
+        if(speed>90&&dy>0&&(!releaseInfo||now-releaseInfo.at>2000)){
+          releaseInfo={x:wrists[k].x,y:wrists[k].y,at:now};
+          hint.textContent="偵測到出手點，追蹤球軌跡中";
+          hint.style.display="";
+        }
+      }
+    }
+  });
+}catch(e){}
+async function runPose(){
+  if(!pose||poseBusy||!video.videoWidth) return;
+  const vw=video.videoWidth,vh=video.videoHeight;
+  poseCanvas.getContext("2d").drawImage(video,
+    vw*crop.x/100,vh*crop.y/100,vw*crop.w/100,vh*crop.h/100,0,0,320,180);
+  poseBusy=true;
+  try{ await pose.send({image:poseCanvas}); }catch(e){ poseBusy=false; }
+}
+setInterval(runPose,90);
 const crop=Object.assign({x:0,y:0,w:50,h:50},JSON.parse(localStorage.getItem("rtCrop")||"{}"));
 function renderCrop(){
   crop.x=Math.min(100-crop.w,Math.max(0,crop.x));
@@ -448,6 +508,8 @@ function detectLoop(){
         Math.hypot(pts[pts.length-1].x-zoneState.cx,pts[pts.length-1].y-zoneState.cy)<
           Math.hypot(pts[0].x-zoneState.cx,pts[0].y-zoneState.cy)&&
         /* 終點在好球帶外也記錄（標紅色壞球），只要求往本壘方向靠近 */
+        (!releaseInfo||performance.now()-releaseInfo.at>2500||
+         Math.hypot(pts[0].x-releaseInfo.x,pts[0].y-releaseInfo.y)<=30)&&
         Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*2.2&&
         Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*1.8;
       if(ok&&now-lastRecordAt>1500){
