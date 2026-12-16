@@ -1007,6 +1007,19 @@ const APP_META = {
   .osb-letter{ font-size:6vh !important; }
 
   .score-number{ font-size:clamp(6vh,7.5vw,9.5vh) !important; }
+
+  /* 800x600 顯示正常、文字不超出框 */
+  .team-name{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .score-number{ font-size:9vh !important; }
+  .bp-name{ font-size:5.2vh !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .bp-label{ font-size:2.6vh !important; }
+  .bp-box{ min-height:11vh !important; overflow:hidden; }
+  .inning-number{ font-size:9vh !important; }
+  .half-indicator{ width:8.5vh !important; height:8.5vh !important; font-size:5.5vh !important; }
+  .bases-wrapper{ width:27vh !important; height:23vh !important; }
+  .base{ width:9.5vh !important; height:9.5vh !important; }
+  #szTitle{ font-size:2.8vh; }
+  #szCount{ font-size:2.4vh; }
 </style>
 </head>
 
@@ -1281,8 +1294,16 @@ function fitOneTeamName(el, baseVh=10, minVh=5.2){
   }
 }
 function fitTeamNames(){
-  fitOneTeamName(document.getElementById("team1Name"), 7.5, 4.2);
-  fitOneTeamName(document.getElementById("team2Name"), 7.5, 4.2);
+  const a=document.getElementById("team1Name");
+  const b=document.getElementById("team2Name");
+  fitOneTeamName(a, 7.5, 3.6);
+  fitOneTeamName(b, 7.5, 3.6);
+  if(a&&b){
+    const size=Math.min(parseFloat(getComputedStyle(a).fontSize),
+                        parseFloat(getComputedStyle(b).fontSize));
+    a.style.fontSize=size+"px";
+    b.style.fontSize=size+"px";
+  }
 }
 
 /* ===== 全螢幕（雙擊螢幕）===== */
