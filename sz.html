@@ -265,7 +265,10 @@ function detectLoop(){
         const d=Math.abs(frame[i]-prevFrame[i])+
                 Math.abs(frame[i+1]-prevFrame[i+1])+
                 Math.abs(frame[i+2]-prevFrame[i+2]);
-        if(d>sensitivity*3) mask[y*DW+x]=1;
+        const r=frame[i],g=frame[i+1],b=frame[i+2];
+        const bright=(r+g+b)/3;
+        const sat=Math.max(r,g,b)-Math.min(r,g,b);
+        if(d>sensitivity*3&&bright>=125&&sat<=65) mask[y*DW+x]=1;
       }
     }
     const seen=new Uint8Array(DW*DH);
@@ -299,9 +302,8 @@ function detectLoop(){
         const bw=maxx-minx+1, bh=maxy-miny+1;
         /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
            允許略為拉長）、平均亮度偏高（白球） */
-        if(n>=3&&n<=80&&bw<=14&&bh<=14&&
-           Math.max(bw,bh)/Math.min(bw,bh)<=2.8&&
-           bright/n>=115&&sat/n<=70){
+        if(n>=2&&n<=100&&bw<=16&&bh<=16&&
+           Math.max(bw,bh)/Math.min(bw,bh)<=3.2){
           cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
         }
       }
@@ -330,20 +332,21 @@ function detectLoop(){
       trackPts.push({x:pick.x,y:pick.y,t:now});
       if(trackPts.length>40) trackPts.shift();
       tracking=true; lastMotionAt=now;
-    }else if(tracking&&now-lastMotionAt>280){
+    }else if(tracking&&now-lastMotionAt>150){
       tracking=false;
       const pts=trackPts; trackPts=[];
       /* 軌跡驗證：點數夠、時間合理、真的有移動、整體不往上飛 */
       const dur=pts[pts.length-1].t-pts[0].t;
       const disp=Math.hypot(pts[pts.length-1].x-pts[0].x,
                             pts[pts.length-1].y-pts[0].y);
-      const ok=pts.length>=3&&dur>=50&&dur<=1200&&
+      const ok=pts.length>=2&&dur>=30&&dur<=1200&&
         disp>=4&&disp/(dur/1000)>=10&&
         pts[pts.length-1].y>=pts[0].y-1;
       if(ok&&now-lastRecordAt>1500){
-        const recent=pts.slice(-5);
-        const px=recent.reduce((a,p)=>a+p.x,0)/recent.length;
-        const py=recent.reduce((a,p)=>a+p.y,0)/recent.length;
+        const last=pts[pts.length-1];
+        const prev=pts[pts.length-2]||last;
+        const px=last.x+(last.x-prev.x)*0.5;
+        const py=last.y+(last.y-prev.y)*0.5;
         pitches.push({x:px,y:py});
         lastRecordAt=now;
         hint.style.display="none";
