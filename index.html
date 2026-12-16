@@ -10,7 +10,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-
+<script>
+const APP_META = {
+  app: "Ggs 怪機絲 EGL全球通棒球記分板 PRO6",
+  build: "2025-12-24-PRO6-A01-PITCHER-EDIT-LONGPRESS",
+  owner: "Ggs 怪機絲",
+  note: "投手列（名單面板紅框列）長按可改投手名字，並與外部投手欄位連動"
+};
+</script>
 
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1990,7 +1997,7 @@ function renderAll(){
     if(state.outs === 1 && state.outs > __lastOuts){
       showFlash("一出局", "flash-out", 1100);
     }else if(state.outs === 2 && state.outs > __lastOuts){
-      showFlash("兩出局\nOUT", "flash-out", 1800);
+      showFlash("兩出局", "flash-out", 1800);
     }else if(__lastOuts === 2 && state.outs === 0 &&
              (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
       /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
@@ -1998,7 +2005,7 @@ function renderAll(){
       setTimeout(()=>{
         if(__threeOutPending){
           __threeOutPending = false;
-          showFlash("三出局\nTHREE OUT", "flash-out", 2000);
+          showFlash("三出局", "flash-out", 2000);
         }
       }, 350);
     }
@@ -2015,7 +2022,7 @@ function renderAll(){
       showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
       if(__threeOutPending){
         __threeOutPending = false;
-        setTimeout(()=>{ showFlash("三出局\nTHREE OUT", "flash-out", 2000); }, 2250);
+        setTimeout(()=>{ showFlash("三出局", "flash-out", 2000); }, 2250);
       }
     }
   }
@@ -2026,9 +2033,12 @@ function renderAll(){
 }
 
 function switchHalfInning(){
+  const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
+              bases:state.bases, half:state.half, inning:state.inning||1 };
   state.balls=0; state.strikes=0; state.outs=0; state.bases=0;
   if(state.half==="bot"){ state.half="top"; state.inning=(state.inning||1)+1; }
   else state.half="bot";
+  state.preSwitch={ ...pre, postHalf:state.half, postInning:state.inning||1, at:Date.now() };
 }
 function resetGameState(){
   state.score1=0; state.score2=0;

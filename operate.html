@@ -10,7 +10,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-
+<script>
+const APP_META = {
+  app: "Ggs 怪機絲 EGL全球通棒球記分板 PRO6",
+  build: "2025-12-24-PRO6-A01-PITCHER-EDIT-LONGPRESS",
+  owner: "Ggs 怪機絲",
+  note: "投手列（名單面板紅框列）長按可改投手名字，並與外部投手欄位連動"
+};
+</script>
 
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1999,9 +2006,14 @@ function renderAll(){
 }
 
 function switchHalfInning(){
+  const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
+              bases:state.bases, half:state.half, inning:state.inning||1 };
   state.balls=0; state.strikes=0; state.outs=0; state.bases=0;
   if(state.half==="bot"){ state.half="top"; state.inning=(state.inning||1)+1; }
   else state.half="bot";
+  /* 留下換局前狀態（同步到 Firebase，index 觸發換局也能復原）：
+     新半局尚未開始（B/S/O 與壘包皆 0）且在 2 分鐘內按 O− 可復原誤觸的第 3 出局 */
+  state.preSwitch={ ...pre, postHalf:state.half, postInning:state.inning||1, at:Date.now() };
 }
 function resetGameState(){
   state.score1=0; state.score2=0;
@@ -2140,6 +2152,16 @@ function bindEvents(){
         switchHalfInning();
         saveState(); renderAll(); return;
       }
+      if(field==="outs" && delta<0 && state.outs===0 && state.balls===0 &&
+         state.strikes===0 && state.bases===0 && state.preSwitch &&
+         Date.now()-(state.preSwitch.at||0)<120000 &&
+         state.half===state.preSwitch.postHalf &&
+         (state.inning||1)===state.preSwitch.postInning){
+        const s=state.preSwitch; state.preSwitch=null;
+        state.balls=s.balls; state.strikes=s.strikes; state.outs=s.outs;
+        state.bases=s.bases; state.half=s.half; state.inning=s.inning;
+        saveState(); renderAll(); return;
+      }
       const next=Math.min(BSO_MAX[field], Math.max(0, (state[field]||0)+delta));
       if(next===state[field]) return;
       state[field]=next;
@@ -2221,8 +2243,10 @@ init();
   let wakeLock=null;
   async function requestWakeLock(){
     try{
+      if(wakeLock && !wakeLock.released) return;
       if("wakeLock" in navigator && document.visibilityState==="visible"){
         wakeLock=await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release",()=>{ wakeLock=null; });
       }
     }catch(e){}
   }
