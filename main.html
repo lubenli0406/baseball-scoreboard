@@ -2328,7 +2328,7 @@ init();
     area.querySelectorAll(".sz-pitch").forEach(n=>n.remove());
     let s=0,b=0;
     pitchList.forEach((p,i)=>{
-      const strike=p.nx>=0&&p.nx<=1&&p.ny>=0&&p.ny<=1;
+      const strike=p.nx>=-0.085&&p.nx<=1.085&&p.ny>=-0.06&&p.ny<=1.06; /* 碰到白線算好球 */
       strike?s++:b++;
       const d=document.createElement("div");
       d.className="sz-pitch "+(strike?"strike":"ball")+(i===pitchList.length-1?" last":"");

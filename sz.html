@@ -96,8 +96,10 @@ function renderZone(){
   localStorage.setItem("strikeZoneBox",JSON.stringify(zoneState));
 }
 function isStrike(x,y){
-  return Math.abs(x-zoneState.cx)<=zoneState.w/2 &&
-         Math.abs(y-zoneState.cy)<=zoneState.h/2;
+  /* 球只要碰到白線就算好球：判定範圍向外擴一個球半徑
+     （球徑約 7.3cm，好球帶寬約 43cm、高約 60cm） */
+  return Math.abs(x-zoneState.cx)<=zoneState.w/2+zoneState.w*0.085 &&
+         Math.abs(y-zoneState.cy)<=zoneState.h/2+zoneState.h*0.06;
 }
 let pitchRef=null;
 try{
