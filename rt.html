@@ -330,7 +330,7 @@ document.querySelectorAll("[data-act]").forEach(btn=>{
    在好球帶周邊區域找移動像素重心，連續追蹤；
    移動停止（進手套）時，以最後穩定位置記錄為該球落點。 */
 const diffCanvas=document.createElement("canvas");
-const DW=160, DH=90;
+const DW=320, DH=180; /* rt 畫面中球很小，提高差分解析度 */
 diffCanvas.width=DW; diffCanvas.height=DH;
 const dctx=diffCanvas.getContext("2d",{willReadFrequently:true});
 let prevFrame=null, trackPts=[], lastMotionAt=0, lastRecordAt=0, tracking=false;
@@ -348,11 +348,15 @@ function detectLoop(){
   dctx.drawImage(video,vw*crop.x/100,vh*crop.y/100,vw*crop.w/100,vh*crop.h/100,0,0,DW,DH);
   const frame=dctx.getImageData(0,0,DW,DH).data;
   if(prevFrame){
-    /* ROI：好球帶向外擴一倍 */
-    const x0=Math.max(0,(zoneState.cx-zoneState.w)/100*DW);
-    const x1=Math.min(DW,(zoneState.cx+zoneState.w)/100*DW);
-    const y0=Math.max(0,(zoneState.cy-zoneState.h)/100*DH);
-    const y1=Math.min(DH,(zoneState.cy+zoneState.h)/100*DH);
+    /* ROI：投手到捕手的走廊＋好球帶周邊，球一出手就開始追 */
+    const rx0=Math.min(zoneState.cx-zoneState.w,anchors.pitcher.x,anchors.catcher.x)-12;
+    const rx1=Math.max(zoneState.cx+zoneState.w,anchors.pitcher.x,anchors.catcher.x)+12;
+    const ry0=Math.min(zoneState.cy-zoneState.h,anchors.pitcher.y,anchors.catcher.y)-12;
+    const ry1=Math.max(zoneState.cy+zoneState.h,anchors.pitcher.y,anchors.catcher.y)+12;
+    const x0=Math.max(0,rx0/100*DW);
+    const x1=Math.min(DW,rx1/100*DW);
+    const y0=Math.max(0,ry0/100*DH);
+    const y1=Math.min(DH,ry1/100*DH);
     const now=performance.now();
     /* 只偵測球：先把移動像素切成連通區塊，只留「小而接近圓形」的區塊
        （球），打者揮棒、捕手、跑者都是大區塊或細長區塊，直接排除。
@@ -402,7 +406,7 @@ function detectLoop(){
         const bw=maxx-minx+1, bh=maxy-miny+1;
         /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
            允許略為拉長）、平均亮度偏高（白球） */
-        if(n>=2&&n<=100&&bw<=16&&bh<=16&&
+        if(n>=3&&n<=400&&bw<=32&&bh<=32&&
            Math.max(bw,bh)/Math.min(bw,bh)<=3.2){
           cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
         }
@@ -421,7 +425,9 @@ function detectLoop(){
           if(dist<18&&dist<best){ best=dist; pick=c; }
         }
       }else{
-        const upper=cands.filter(c=>c.y<=zoneState.cy+zoneState.h*0.3);
+        const upper=cands.filter(c=>
+          Math.hypot(c.x-anchors.pitcher.x,c.y-anchors.pitcher.y)<
+          Math.hypot(c.x-anchors.catcher.x,c.y-anchors.catcher.y)+20);
         if(upper.length){
           upper.sort((a,b)=>a.n-b.n);
           pick=upper[0];
