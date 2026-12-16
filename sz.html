@@ -65,6 +65,9 @@
     <h3>好球帶大小</h3>
     <div class="row"><button data-act="wMinus">寬−</button><button data-act="wPlus">寬＋</button></div>
     <div class="row"><button data-act="hMinus">高−</button><button data-act="hPlus">高＋</button></div>
+    <h3>自動偵測</h3>
+    <button id="autoBtn" class="wide">自動偵測：開</button>
+    <div class="row"><button data-act="sensMinus">靈敏−</button><button data-act="sensPlus">靈敏＋</button></div>
     <h3>記錄</h3>
     <div id="count"><span class="g">好球 0</span><br><span class="r">壞球 0</span></div>
     <div class="row"><button data-act="undo">復原</button><button data-act="clear">清除</button></div>
@@ -149,6 +152,13 @@ async function applyZoom(delta){
   video.style.transform=`scale(${cssZoom})`;
 }
 
+let autoDetect=true, sensitivity=28;
+document.getElementById("autoBtn").addEventListener("click",e=>{
+  autoDetect=!autoDetect;
+  e.currentTarget.textContent="自動偵測："+(autoDetect?"開":"關");
+  hint.textContent=autoDetect?"自動偵測中：球進本壘自動記錄":"手動模式：點畫面記錄";
+  hint.style.display="";
+});
 const STEP=1.2;
 const actions={
   zoomIn:()=>applyZoom(0.5), zoomOut:()=>applyZoom(-0.5),
@@ -158,12 +168,72 @@ const actions={
   wMinus:()=>{zoneState.w=Math.max(5,zoneState.w-STEP)},
   hPlus:()=>{zoneState.h=Math.min(95,zoneState.h+STEP)},
   hMinus:()=>{zoneState.h=Math.max(8,zoneState.h-STEP)},
+  sensPlus:()=>{sensitivity=Math.max(10,sensitivity-4);hint.textContent="靈敏度 "+(50-sensitivity);hint.style.display=""},
+  sensMinus:()=>{sensitivity=Math.min(60,sensitivity+4);hint.textContent="靈敏度 "+(50-sensitivity);hint.style.display=""},
   undo:()=>{pitches.pop()},
   clear:()=>{pitches=[]}
 };
 document.querySelectorAll("[data-act]").forEach(btn=>{
   let timer=null;
-  const run=()=>{ actions[btn.dataset.act](); renderZone(); renderPitches(); };
+  const run=()=>{ actions[btn.dataset.act](); /* ===== 自動偵測：畫面差分追蹤移動中的球 =====
+   中外野視角：球由投手往本壘移動、逐漸變大。
+   在好球帶周邊區域找移動像素重心，連續追蹤；
+   移動停止（進手套）時，以最後穩定位置記錄為該球落點。 */
+const diffCanvas=document.createElement("canvas");
+const DW=160, DH=90;
+diffCanvas.width=DW; diffCanvas.height=DH;
+const dctx=diffCanvas.getContext("2d",{willReadFrequently:true});
+let prevFrame=null, trackPts=[], lastMotionAt=0, lastRecordAt=0, tracking=false;
+
+function detectLoop(){
+  requestAnimationFrame(detectLoop);
+  if(!autoDetect||!video.srcObject||video.readyState<2) return;
+  dctx.drawImage(video,0,0,DW,DH);
+  const frame=dctx.getImageData(0,0,DW,DH).data;
+  if(prevFrame){
+    /* ROI：好球帶向外擴一倍 */
+    const x0=Math.max(0,(zoneState.cx-zoneState.w)/100*DW);
+    const x1=Math.min(DW,(zoneState.cx+zoneState.w)/100*DW);
+    const y0=Math.max(0,(zoneState.cy-zoneState.h)/100*DH);
+    const y1=Math.min(DH,(zoneState.cy+zoneState.h)/100*DH);
+    let sx=0,sy=0,n=0;
+    for(let y=Math.floor(y0);y<y1;y++){
+      for(let x=Math.floor(x0);x<x1;x++){
+        const i=(y*DW+x)*4;
+        const d=Math.abs(frame[i]-prevFrame[i])+
+                Math.abs(frame[i+1]-prevFrame[i+1])+
+                Math.abs(frame[i+2]-prevFrame[i+2]);
+        if(d>sensitivity*3){ sx+=x; sy+=y; n++; }
+      }
+    }
+    const now=performance.now();
+    /* 移動像素數在合理範圍才視為球（太多通常是打者揮棒/捕手移動） */
+    if(n>=3&&n<=DW*DH*0.06){
+      const cx=sx/n/DW*100, cy=sy/n/DH*100;
+      trackPts.push({x:cx,y:cy,t:now});
+      if(trackPts.length>40) trackPts.shift();
+      tracking=true; lastMotionAt=now;
+    }else if(tracking&&now-lastMotionAt>280){
+      /* 移動停止：取最後幾個穩定點的平均為落點 */
+      tracking=false;
+      const recent=trackPts.slice(-5);
+      trackPts=[];
+      if(recent.length>=3&&now-lastRecordAt>1500){
+        const px=recent.reduce((a,p)=>a+p.x,0)/recent.length;
+        const py=recent.reduce((a,p)=>a+p.y,0)/recent.length;
+        pitches.push({x:px,y:py});
+        lastRecordAt=now;
+        hint.style.display="none";
+        renderPitches();
+        if(navigator.vibrate) navigator.vibrate(60);
+      }
+    }
+  }
+  prevFrame=frame;
+}
+requestAnimationFrame(detectLoop);
+
+renderZone(); renderPitches(); };
   btn.addEventListener("pointerdown",e=>{
     e.preventDefault(); run();
     timer=setInterval(run,120); /* 長按連續調整 */
