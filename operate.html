@@ -1191,6 +1191,8 @@ let state = {
 
 let gameSeconds = 0;
 let gameRunning = false;
+let gameTimerBaseSeconds = 0; /* 錨點時刻的秒數 */
+let gameTimerStartedAt = null; /* 錨點時間戳，背景暫停後靠它補回 */
 let gameTimerId = null;
 
 let showRoster1 = false;
@@ -1479,44 +1481,75 @@ function formatGameTime(sec){
 function renderGameTimer(){
   const el=document.getElementById("gameTimer");
   if(!el) return;
+  gameSeconds=currentGameSeconds();
   el.textContent=formatGameTime(gameSeconds);
   el.classList.toggle("running", gameRunning);
 }
+function currentGameSeconds(){
+  if(gameRunning && gameTimerStartedAt){
+    return gameTimerBaseSeconds + Math.max(0, Math.floor((Date.now()-gameTimerStartedAt)/1000));
+  }
+  return gameSeconds;
+}
+function tickGameTimer(){
+  gameSeconds=currentGameSeconds();
+  renderGameTimer();
+}
+function ensureGameTimerInterval(){
+  if(gameTimerId) clearInterval(gameTimerId);
+  gameTimerId=setInterval(tickGameTimer,250);
+}
 function syncTimerToState(){
   if(applyingSharedState) return;
-  state.gameTimer={ seconds:gameSeconds, running:gameRunning, at:Date.now() };
+  gameSeconds=currentGameSeconds();
+  const now=Date.now();
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=gameRunning ? now : null;
+  state.gameTimer={ seconds:gameSeconds, running:gameRunning, at:now };
   saveState();
 }
 function applyRemoteTimer(){
   const t=state.gameTimer;
   if(!t || typeof t.seconds!=="number") return;
-  const elapsed=t.running && t.at ? Math.max(0, Math.floor((Date.now()-t.at)/1000)) : 0;
-  gameSeconds=t.seconds+elapsed;
-  if(t.running && !gameRunning){
-    gameRunning=true;
-    if(gameTimerId) clearInterval(gameTimerId);
-    gameTimerId=setInterval(()=>{ gameSeconds++; renderGameTimer(); },1000);
-  }else if(!t.running && gameRunning){
-    gameRunning=false;
-    if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  gameTimerBaseSeconds=t.seconds;
+  gameTimerStartedAt=t.running ? (t.at || Date.now()) : null;
+  gameRunning=!!t.running;
+  gameSeconds=currentGameSeconds();
+  if(gameRunning){
+    ensureGameTimerInterval();
+  }else if(gameTimerId){
+    clearInterval(gameTimerId); gameTimerId=null;
   }
   renderGameTimer();
 }
 function startGameTimer(){
   if(gameRunning) return;
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=Date.now();
   gameRunning=true;
-  renderGameTimer();
-  gameTimerId=setInterval(()=>{ gameSeconds++; renderGameTimer(); },1000);
+  tickGameTimer();
+  ensureGameTimerInterval();
   syncTimerToState();
 }
 function stopGameTimer(){
   if(!gameRunning) return;
+  gameSeconds=currentGameSeconds();
   gameRunning=false;
-  renderGameTimer();
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=null;
   if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  renderGameTimer();
   syncTimerToState();
 }
-function resetGameTimer(){ gameSeconds=0; renderGameTimer(); syncTimerToState(); }
+function resetGameTimer(){
+  gameRunning=false;
+  gameSeconds=0;
+  gameTimerBaseSeconds=0;
+  gameTimerStartedAt=null;
+  if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  renderGameTimer();
+  syncTimerToState();
+}
 
 /* ===== Gestures ===== */
 function addLongPress(el,onPress){
@@ -2100,7 +2133,7 @@ function bindEvents(){
   const gameTimerEl=document.getElementById("gameTimer");
   addTapHandler(gameTimerEl,
     ()=>{ gameRunning?stopGameTimer():startGameTimer(); },
-    ()=>{ resetGameTimer(); stopGameTimer(); }
+    ()=>{ resetGameTimer(); }
   );
 
   const roster1=document.getElementById("team1RosterPanel");
