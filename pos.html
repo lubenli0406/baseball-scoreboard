@@ -213,15 +213,15 @@ function initFirebase(){
 }
 
 window.addEventListener("storage", (e)=>{
-  if(e.key === STORAGE_KEY){ document.getElementById("lockBtn").addEventListener("click", (e)=>{
+  if(e.key === STORAGE_KEY){ loadLocal(); render(); }
+});
+document.getElementById("lockBtn").addEventListener("click", (e)=>{
   dragLocked = !dragLocked;
   e.currentTarget.textContent = dragLocked ? "🔒 已鎖定" : "🔓 可拖曳";
 });
 document.getElementById("resetBtn").addEventListener("click", ()=>{
   Object.keys(labelAnchors).forEach(k=>{ try{ localStorage.removeItem(posKey(k)); }catch(_){} });
   render();
-});
-loadLocal(); render(); }
 });
 
 /* ===== 拖曳位置記憶 ===== */
@@ -279,6 +279,12 @@ function bindDrag(el, pos){
 }
 
 /* ===== 由名單產生場上球員 ===== */
+function numberOf(name, own){
+  if(own) return String(own).trim();
+  const g = Array.isArray(state.gameRoster) ? state.gameRoster : [];
+  const hit = g.find(r=>r && String(r.name||"").trim()===String(name||"").trim());
+  return hit ? String(hit.number||"").trim() : "";
+}
 function buildPlayers(){
   const out = {};
   const roster = Array.isArray(state.team1Roster) ? state.team1Roster : [];
@@ -286,11 +292,12 @@ function buildPlayers(){
     if(!p || !p.name) return;
     const key = posMap[String(p.pos||"").trim().toUpperCase()];
     if(!key) return;
-    out[key] = {name:String(p.name).trim(), number:String(p.number||"").trim(), order:String(p.order || i+1)};
+    const nm = String(p.name).trim();
+    out[key] = {name:nm, number:numberOf(nm, p.number), order:String(p.order || i+1)};
   });
   if(!out.P){
     const pn = String(state.team1Pitcher || "").trim();
-    if(pn) out.P = {name:pn};
+    if(pn) out.P = {name:pn, number:numberOf(pn, "")};
   }
   return out;
 }
