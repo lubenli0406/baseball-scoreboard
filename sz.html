@@ -275,7 +275,7 @@ function detectLoop(){
         const idx=y*DW+x;
         if(!mask[idx]||seen[idx]) continue;
         /* BFS 連通區塊 */
-        let n=0,sx=0,sy=0,bright=0;
+        let n=0,sx=0,sy=0,bright=0,sat=0;
         let minx=x,maxx=x,miny=y,maxy=y;
         const stack=[idx]; seen[idx]=1;
         while(stack.length){
@@ -283,7 +283,9 @@ function detectLoop(){
           const cx0=cur%DW, cy0=(cur/DW)|0;
           n++; sx+=cx0; sy+=cy0;
           const pi=cur*4;
-          bright+=(frame[pi]+frame[pi+1]+frame[pi+2])/3;
+          const r=frame[pi],g=frame[pi+1],b=frame[pi+2];
+          bright+=(r+g+b)/3;
+          sat+=Math.max(r,g,b)-Math.min(r,g,b);
           if(cx0<minx)minx=cx0; if(cx0>maxx)maxx=cx0;
           if(cy0<miny)miny=cy0; if(cy0>maxy)maxy=cy0;
           const nb=[cur-1,cur+1,cur-DW,cur+DW];
@@ -297,8 +299,9 @@ function detectLoop(){
         const bw=maxx-minx+1, bh=maxy-miny+1;
         /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
            允許略為拉長）、平均亮度偏高（白球） */
-        if(n>=3&&n<=130&&bw<=20&&bh<=20&&
-           Math.max(bw,bh)/Math.min(bw,bh)<=3.2&&bright/n>=85){
+        if(n>=3&&n<=45&&bw<=11&&bh<=11&&
+           Math.max(bw,bh)/Math.min(bw,bh)<=2.2&&
+           bright/n>=150&&sat/n<=45){
           cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
         }
       }
@@ -316,9 +319,11 @@ function detectLoop(){
           if(dist<18&&dist<best){ best=dist; pick=c; }
         }
       }else{
-        /* 新軌跡：挑最小、最接近好球帶中心的候選 */
-        cands.sort((a,b)=>a.n-b.n);
-        pick=cands[0];
+        const upper=cands.filter(c=>c.y<=zoneState.cy);
+        if(upper.length){
+          upper.sort((a,b)=>a.n-b.n);
+          pick=upper[0];
+        }
       }
     }
     if(pick){
@@ -329,12 +334,12 @@ function detectLoop(){
       tracking=false;
       const pts=trackPts; trackPts=[];
       /* 軌跡驗證：點數夠、時間合理、真的有移動、整體不往上飛 */
-      const ok=pts.length>=4&&
-        pts[pts.length-1].t-pts[0].t>=100&&
-        pts[pts.length-1].t-pts[0].t<=1500&&
-        Math.hypot(pts[pts.length-1].x-pts[0].x,
-                   pts[pts.length-1].y-pts[0].y)>=2.5&&
-        pts[pts.length-1].y>=pts[0].y-3;
+      const dur=pts[pts.length-1].t-pts[0].t;
+      const disp=Math.hypot(pts[pts.length-1].x-pts[0].x,
+                            pts[pts.length-1].y-pts[0].y);
+      const ok=pts.length>=3&&dur>=60&&dur<=800&&
+        disp>=6&&disp/(dur/1000)>=18&&
+        pts[pts.length-1].y>=pts[0].y+2;
       if(ok&&now-lastRecordAt>1500){
         const recent=pts.slice(-5);
         const px=recent.reduce((a,p)=>a+p.x,0)/recent.length;
