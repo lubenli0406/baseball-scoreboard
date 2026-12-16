@@ -100,7 +100,7 @@
   </div>
 </div>
 <script>
-const VERSION="rt v2026.12.16-2319";
+const VERSION="rt v2026.12.16-2320";
 document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
@@ -447,8 +447,9 @@ function detectLoop(){
            附近；捕手回傳起點在好球帶附近、終點遠離，方向相反不記錄 */
         Math.hypot(pts[pts.length-1].x-zoneState.cx,pts[pts.length-1].y-zoneState.cy)<
           Math.hypot(pts[0].x-zoneState.cx,pts[0].y-zoneState.cy)&&
-        Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*1.3&&
-        Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*1.1;
+        /* 終點在好球帶外也記錄（標紅色壞球），只要求往本壘方向靠近 */
+        Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*2.2&&
+        Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*1.8;
       if(ok&&now-lastRecordAt>1500){
         const last=pts[pts.length-1];
         const prev=pts[pts.length-2]||last;
