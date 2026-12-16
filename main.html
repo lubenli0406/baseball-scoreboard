@@ -1299,10 +1299,10 @@ function fitOneTeamName(el, baseVh=10, minVh=5.2){
 function fitTeamNames(){
   const a=document.getElementById("team1Name");
   const b=document.getElementById("team2Name");
-  /* 至少顯示 6 字：字體上限 = 隊名框寬 / 6（中文約 1em 寬） */
+  /* 至少顯示 8 字：字體上限 = 隊名框寬 / 8（中文約 1em 寬） */
   const vhPx=window.innerHeight/100;
   const widths=[a,b].filter(Boolean).map(el=>el.clientWidth).filter(w=>w>0);
-  const sixCharVh=widths.length?Math.min(...widths)/6/vhPx:7.5;
+  const sixCharVh=widths.length?Math.min(...widths)/8/vhPx:7.5;
   const baseVh=Math.min(7.5,sixCharVh);
   fitOneTeamName(a, baseVh, 3.2);
   fitOneTeamName(b, baseVh, 3.2);
