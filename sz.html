@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>好球帶記錄</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100dvh;background:#000;color:#fff;overflow:hidden;
@@ -97,7 +99,20 @@ function isStrike(x,y){
   return Math.abs(x-zoneState.cx)<=zoneState.w/2 &&
          Math.abs(y-zoneState.cy)<=zoneState.h/2;
 }
-function renderPitches(){
+let pitchRef=null;
+try{
+  firebase.initializeApp({apiKey:"AIzaSyDSmrVOB-fkVZ2gGpW1i-T0kTutbt1nkNc",authDomain:"baseball-scoreboard-2e8e1.firebaseapp.com",databaseURL:"https://baseball-scoreboard-2e8e1-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"baseball-scoreboard-2e8e1",storageBucket:"baseball-scoreboard-2e8e1.firebasestorage.app",messagingSenderId:"705407067271",appId:"1:705407067271:web:038af55cf9a2d5ee7fc422"});
+  pitchRef=firebase.database().ref("scoreboard/pitchTrack");
+}catch(e){}
+function syncPitches(){
+  if(!pitchRef) return;
+  const list=pitches.map(p=>({
+    nx:(p.x-(zoneState.cx-zoneState.w/2))/zoneState.w,
+    ny:(p.y-(zoneState.cy-zoneState.h/2))/zoneState.h
+  }));
+  pitchRef.set({list,at:Date.now()});
+}
+function renderPitches(sync){
   stage.querySelectorAll(".pitch").forEach(n=>n.remove());
   let s=0,b=0;
   pitches.forEach((p,i)=>{
@@ -110,6 +125,7 @@ function renderPitches(){
     stage.appendChild(d);
   });
   countEl.innerHTML=`<span class="g">好球 ${s}</span><br><span class="r">壞球 ${b}</span>`;
+  if(sync) syncPitches();
 }
 
 /* 點畫面記錄球位置 */
@@ -119,7 +135,7 @@ stage.addEventListener("pointerdown",e=>{
   const y=(e.clientY-r.top)/r.height*100;
   pitches.push({x,y});
   hint.style.display="none";
-  renderPitches();
+  renderPitches(true);
 });
 
 /* 相機 */
@@ -224,7 +240,7 @@ function detectLoop(){
         pitches.push({x:px,y:py});
         lastRecordAt=now;
         hint.style.display="none";
-        renderPitches();
+        renderPitches(true);
         if(navigator.vibrate) navigator.vibrate(60);
       }
     }

@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<title>棒球記分板</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const APP_META = {
+  app: "Ggs 怪機絲 EGL全球通棒球記分板 PRO6",
+  build: "2025-12-24-PRO6-A01-PITCHER-EDIT-LONGPRESS",
+  owner: "Ggs 怪機絲",
+  note: "投手列（名單面板紅框列）長按可改投手名字，並與外部投手欄位連動"
+};
+</script>
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0;
+    background:transparent !important;
+    color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;
+    user-select:none;
+    overflow:hidden;
+  }
+
+  :root{
+    --mlb-navy:#041e42;
+    --mlb-red:#d50032;
+    --mlb-silver:#c4ced4;
+    --mlb-cream:#f5f5f5;
+
+    /* ✅ 對稱核心：兩邊比分框寬度永遠一致 */
+    --scoreW: clamp(14vw, 18vh, 22vw);
+  }
+
+  /* 直向提示 */
+  .orientation-warning{
+    position:fixed; inset:0;
+    display:none;
+    align-items:center; justify-content:center;
+    background:transparent;
+    color:#fff;
+    z-index:9999999;
+    text-align:center;
+    padding:0 8vw;
+    font-size:3vh;
+  }
+  .orientation-warning-inner{
+    border:0.4vh solid rgba(255,255,255,0.5);
+    border-radius:2vh;
+    padding:3vh 4vw;
+    background:radial-gradient(circle at top, #041e42 0%, #000 80%);
+    box-shadow:0 0 3vh rgba(0,0,0,0.9);
+  }
+  .orientation-warning-title{ font-size:4vh; font-weight:900; margin-bottom:1.5vh; }
+  .orientation-warning-text{ font-size:2.4vh; opacity:0.85; }
+
+  @media (orientation: portrait){
+    .stage{ display:none; }
+    .orientation-warning{ display:flex; }
+  }
+  @media (orientation: landscape){
+    .orientation-warning{ display:none; }
+  }
+
+  /* 手機低耗能模式：保留狀態顏色，停用持續動畫與大型光暈。 */
+  @media (pointer: coarse), (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .bar,
+    .team1-block,
+    .team2-block,
+    .score-box,
+    .bp-box,
+    .osb-unit,
+    .game-box,
+    .inning-box{
+      box-shadow: inset 0 0 0 0.08vh rgba(255,255,255,0.04);
+    }
+
+    .light,
+    .base,
+    .light.on-ball,
+    .light.on-strike,
+    .light.on-out,
+    .base.on{
+      box-shadow: none;
+    }
+  }
+
+  .stage{
+    position:fixed; inset:0;
+    width:100vw; height:100vh;
+    display:flex; align-items:stretch; justify-content:stretch;
+    background:#000;
+  }
+
+  .bar{
+    position:relative;
+    width:100vw; height:100vh;
+    padding:5px 0.9vw;
+    background:none;
+    border-radius:0;
+    border:0.22vh solid rgba(196,206,212,0.42);
+    box-shadow:inset 0 0 0 0.12vh rgba(255,255,255,0.05);
+    display:flex;
+    flex-direction:column;
+    gap:0.32vh;
+    overflow:hidden;
+    isolation:isolate;
+    animation:none;
+  }
+
+  /* ✅ 背景獨立層：雙指調透明，文字永遠 100% */
+  .bar::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:0;
+    border-radius:0;
+    background:radial-gradient(circle at top, rgba(10,45,100,0.9) 0%, rgba(2,7,20,0.96) 52%, rgba(0,0,0,1) 100%);
+    opacity:var(--barBgOpacity, 1);
+    pointer-events:none;
+  }
+  .bar > *{ position:relative; z-index:1; }
+
+  .roster-toggle{
+    position:absolute;
+    top:auto;
+    bottom:7vh;
+    right:0.5vw;
+    padding:0.7vh 1.2vw;
+    border-radius:999px;
+    border:0.28vh solid rgba(196,206,212,0.8);
+    background:rgba(0,0,0,0.68);
+    color:#fff;
+    font-size:1.9vh;
+    font-weight:800;
+    letter-spacing:0.08em;
+    cursor:pointer;
+    opacity:0.92;
+    z-index:20;
+  }
+
+  .main-panel{
+    flex:1;
+    min-height:0;
+    display:grid;
+    grid-template-rows:1.9fr 0.08fr 1.4fr 0.08fr 0.9fr;
+    gap:0;
+  }
+
+  /* =========================
+     ✅ 歸 0：左邊中間
+     ========================= */
+  .reset-badge{
+    position:fixed;
+    top:50%;
+    left:1.2vw;
+    transform:translateY(-50%);
+    width:6vh; height:6vh;
+    border-radius:50%;
+    border:0.3vh solid #fff;
+    display:flex;
+    align-items:center; justify-content:center;
+    font-size:3vh; font-weight:900;
+    color:#fff;
+    opacity:0.05;
+    cursor:pointer;
+    z-index:999999;
+  }
+
+  /* 比賽名稱 */
+  .game-title-box{
+    padding:0.8vh 3.4vh;
+    border-radius:999px;
+    background:linear-gradient(135deg, rgba(4,30,66,0.96), rgba(0,0,0,0.95));
+    border:0.28vh solid rgba(196,206,212,0.8);
+    box-shadow:0 0 1.4vh rgba(0,0,0,0.9);
+    cursor:pointer;
+    max-width:100%;
+  }
+  .game-title-text{
+    font-size:5.5vh;
+    font-weight:900;
+    letter-spacing:0.08em;
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    text-shadow:0 0 1.2vh rgba(0,0,0,1), 0 0 1vh rgba(255,255,255,0.75);
+  }
+
+  /* ✅ 上排左右對稱 Grid */
+  .top-row{
+    flex:1.9;
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.0vw;
+    align-items:stretch;
+  }
+  .team-column{ min-width:0; display:flex; }
+
+  .team1-block,
+  .team2-block{
+    width:100%;
+    min-width:0;
+    padding:0.9vh 1.0vw;
+    border-radius:1.2vh;
+    background:linear-gradient(180deg, rgba(10,23,48,0.9) 0%, rgba(2,8,20,0.96) 100%);
+    border:0.22vh solid rgba(196,206,212,0.72);
+    box-shadow:inset 0 0 0 0.08vh rgba(255,255,255,0.06), 0 0 1.2vh rgba(0,0,0,0.9);
+    overflow:hidden;
+
+    display:grid;
+    align-items:center;
+    column-gap:1.4vw;
+  }
+  .team1-block{ grid-template-columns: 1fr var(--scoreW); }
+  .team2-block{ grid-template-columns: var(--scoreW) 1fr; }
+
+  /* ✅ 隊名強制完整顯示：不出現 ...（改用 JS 縮字） */
+  .team-name{
+    min-width:0;
+    font-size:8.8vh;
+    font-weight:900;
+    letter-spacing:0.04em;
+    white-space:nowrap;
+    cursor:pointer;
+    text-align:center;
+    text-shadow:0 0 1.2vh rgba(0,0,0,1), 0 0 1vh rgba(255,255,255,0.7);
+    overflow:hidden;
+    text-overflow:clip;
+    line-height:1.0;
+  }
+
+  .score-box{
+    width:100%;
+    overflow:hidden;
+    padding:1.1vh 1.2vh;
+    border-radius:1.1vh;
+    background:linear-gradient(180deg,#111214 0%, #04070c 100%);
+    border:0.28vh solid rgba(196,206,212,0.8);
+    box-shadow:inset 0 0 0 0.08vh rgba(255,255,255,0.04), 0 0 1.2vh rgba(0,0,0,0.8);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+  }
+  .score-number{
+    font-variant-numeric: tabular-nums;
+    letter-spacing:-0.04em;
+    font-size:clamp(8.5vh, 12vw, 16vh);
+    font-weight:900;
+    color:#fff;
+    line-height:0.95;
+    display:block;
+    text-shadow:0 0 0.5vh rgba(213,0,50,1), 0 0 1vh rgba(0,0,0,1);
+  }
+
+  /* 打擊/投手邊框高亮 */
+  .team-batting,
+  .score-batting,
+  .bp-box.mode-batter{
+    border-color:var(--mlb-red) !important;
+    box-shadow:0 0 2.6vh rgba(213,0,50,0.9), 0 0 1.6vh rgba(0,0,0,1);
+  }
+  .team-pitching,
+  .score-pitching,
+  .bp-box.mode-pitcher{
+    border-color:var(--mlb-silver) !important;
+    box-shadow:0 0 2.2vh rgba(0,0,0,1), 0 0 1.8vh rgba(4,30,66,0.9);
+  }
+
+  /* 下排 */
+  .bottom-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1.2vw;
+    min-width:0;
+  }
+  .center-block{
+    flex:1.9;
+    display:flex;
+    align-items:center;
+    gap:2.2vw;
+    min-width:0;
+  }
+  .main-spacer{ min-height:0; }
+  .inning-box{
+    display:flex;
+    align-items:center;
+    gap:1.4vw;
+    padding:0.9vh 2.2vh;
+    border-radius:999px;
+    background:linear-gradient(135deg,#041e42,#01040a);
+    border:0.35vh solid var(--mlb-silver);
+    box-shadow:0 0 1.5vh rgba(0,0,0,0.9);
+    cursor:pointer;
+    flex:0 0 auto;
+  }
+  .inning-number{ font-size:5.8vh; font-weight:900; }
+  .half-indicator{
+    width:5.8vh; height:5.8vh;
+    border-radius:999px;
+    border:0.42vh solid #777;
+    background:radial-gradient(circle at top, #041e42 0%, #020813 80%);
+    font-size:4vh; font-weight:900;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    box-shadow:0 0 1.5vh rgba(0,0,0,1);
+    flex:0 0 auto;
+  }
+  .half-indicator.top{ color:#00d5ff; border-color:#00d5ff; }
+  .half-indicator.bot{ color:#ffdc5c; border-color:#ffdc5c; }
+
+  .bases-wrapper{ position:relative; width:16vh; height:13vh; flex:0 0 auto; }
+  .base{
+    position:absolute;
+    width:5.4vh; height:5.4vh;
+    border-radius:0.8vh;
+    border:0.45vh solid var(--mlb-silver);
+    transform:rotate(45deg);
+    background:rgba(3,13,30,0.9);
+    box-shadow:0 0 2.4vh rgba(0,0,0,1);
+    cursor:pointer;
+  }
+  #base2{ top:0; left:50%; transform:translateX(-50%) rotate(45deg); }
+  #base1{ bottom:0; right:0; }
+  #base3{ bottom:0; left:0; }
+  .base.on{
+    background:#ffe600;
+    border-color:#ffe600;
+    box-shadow:0 0 3vh #ffee55, 0 0 1.6vh rgba(0,0,0,1);
+  }
+
+  .pitch-clock{ display:flex; align-items:center; gap:1.2vw; flex:0 0 auto; }
+  .game-box{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:1vw;
+    padding:0.7vh 2vh;
+    border-radius:999px;
+    background:linear-gradient(135deg,#04121f,#010308);
+    border:0.3vh solid rgba(196,206,212,0.85);
+    box-shadow:0 0 1.6vh rgba(0,0,0,0.9), 0 0 1.2vh rgba(4,30,66,0.9);
+    font-size:2.6vh;
+    white-space:nowrap;
+  }
+  #gameTimer{
+    font-weight:900;
+    letter-spacing:0.05em;
+    font-size:4.3vh;
+    cursor:pointer;
+    text-shadow:0 0 1vh rgba(0,0,0,1);
+  }
+  #gameTimer.running{
+    text-shadow:0 0 1.6vh rgba(0,255,153,0.9), 0 0 1vh rgba(0,0,0,1);
+  }
+
+  .osb-block{
+    flex:1.0;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:1.3vw;
+    min-width:0;
+  }
+  .osb-unit{
+    display:flex;
+    align-items:center;
+    gap:0.7vw;
+    padding:0.8vh 1.4vh;
+    border-radius:999px;
+    background:linear-gradient(135deg,#04121f,#010308);
+    border:0.35vh solid rgba(196,206,212,0.95);
+    box-shadow:0 0 1.2vh rgba(0,0,0,0.9);
+    cursor:pointer;
+    max-width:100%;
+  }
+  .osb-letter{
+    font-size:clamp(4.8vh, 5.4vh, 6.2vh);
+    font-weight:900;
+    text-shadow:0 0 2.2vh rgba(0,0,0,1);
+    flex:0 0 auto;
+  }
+  .osb-lights{ display:flex; gap:0.8vw; min-width:0; }
+
+  .light{
+    width:clamp(2.6vh, 3.0vh, 3.4vh);
+    height:clamp(2.6vh, 3.0vh, 3.4vh);
+    border-radius:50%;
+    background:#222b3b;
+    border:0.35vh solid #44546e;
+    box-shadow:0 0 2.2vh #000;
+    flex:0 0 auto;
+  }
+
+  /* ===============================
+     ✅ BSO 燈號配色（成品）
+     B = 綠色 / S = 黃色 / O = 紅色
+     =============================== */
+  .light.on-ball{
+    background:#22c55e;
+    border-color:#4ade80;
+    box-shadow:0 0 3vh #4ade80;
+  }
+  .light.on-strike{
+    background:#facc15;
+    border-color:#fde047;
+    box-shadow:0 0 3vh #fde047;
+  }
+  .light.on-out{
+    background:#ef4444;
+    border-color:#f87171;
+    box-shadow:0 0 3vh #f87171;
+  }
+
+  /* ===============================
+     ✅ O 出局（兩出局）轉播閃爍效果
+     觸發條件：#outsArea.out-two
+     =============================== */
+  @keyframes outBlink {
+    0%   { filter:brightness(1.0); transform:scale(1.00); opacity:0.75; }
+    100% { filter:brightness(1.55); transform:scale(1.06); opacity:1.00; }
+  }
+  @keyframes outPulse {
+    0%   { transform:scale(1.00); }
+    50%  { transform:scale(1.16); }
+    100% { transform:scale(1.00); }
+  }
+  #outsArea.out-two .light.on-out{
+    animation: outBlink 0.20s alternate infinite;
+    box-shadow: 0 0 4vh rgba(255,0,0,0.85);
+  }
+  #outsArea.out-two .light.on-out:last-child{
+    animation: outBlink 0.16s alternate infinite, outPulse 0.42s ease-in-out infinite;
+  }
+
+  /* BP */
+  .bp-row{
+    flex:0.9;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    gap:1.8vw;
+    padding:0 1.8vw;
+  }
+  .bp-box{
+    flex:1;
+    min-width:0;
+    max-width:40vw;
+    min-height:12.2vh;
+    padding:0.8vh 1.1vw;
+    border-radius:999px;
+    background:linear-gradient(135deg,#04121f,#010308);
+    border:0.28vh solid rgba(196,206,212,0.9);
+    box-shadow:0 0 1.1vh rgba(0,0,0,0.9);
+    display:flex;
+    align-items:center;
+    gap:0.8vw;
+    cursor:pointer;
+  }
+  .bp-main{
+    display:flex;
+    flex:1;
+    align-items:center;
+    gap:0.8vw;
+    justify-content:center;
+  }
+  .bp-label{
+    font-size:2.3vh;
+    font-weight:900;
+    letter-spacing:0.14em;
+    color:var(--mlb-silver);
+    white-space:nowrap;
+  }
+  .bp-name{
+    font-size:5.6vh;
+    font-weight:900;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    text-align:center;
+    width:100%;
+  }
+  .bp-arrow{
+    width:4.4vh; height:4.4vh;
+    border-radius:50%;
+    border:0.3vh solid rgba(196,206,212,0.9);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    font-size:3vh;
+    font-weight:900;
+    user-select:none;
+  }
+  .bp-box.mode-batter .bp-arrow{ display:flex; }
+
+  /* roster panel */
+  .roster-panel{
+    position:absolute;
+    top:14vh; bottom:12vh;
+    width:31vw;
+    padding:1.2vh 1.2vw;
+    background:linear-gradient(180deg, rgba(5,9,17,0.98) 0%, rgba(2,4,10,0.98) 100%);
+    border-radius:1.4vh;
+    border:0.22vh solid rgba(196,206,212,0.82);
+    box-shadow:0 0 1.8vh rgba(0,0,0,0.85);
+    display:none;
+    flex-direction:column;
+    z-index:50;
+  }
+  .roster-panel.show{ display:flex; }
+  .roster-left{ left:3vw; }
+  .roster-right{ right:3vw; }
+
+  .roster-header{ display:flex; flex-direction:column; margin-bottom:1vh; }
+  .roster-team{
+    font-size:3.4vh;
+    font-weight:900;
+    letter-spacing:0.08em;
+    text-shadow:0 0 1vh rgba(0,0,0,1);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .roster-sub{ font-size:1.6vh; opacity:0.8; letter-spacing:0.16em; }
+
+  .roster-pitcher-box{
+    display:flex;
+    align-items:center;
+    gap:0.9vw;
+    padding:0.6vh 0.9vh;
+    border-radius:999px;
+    background:linear-gradient(180deg, rgba(16,31,59,0.9), rgba(3,7,15,0.96));
+    border:0.2vh solid rgba(213,0,50,0.9);
+    margin-bottom:0.9vh;
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .roster-pitcher-label{ font-size:1.7vh; font-weight:700; color:var(--mlb-silver); }
+  .roster-pitcher-name{ font-size:2.2vh; font-weight:900; }
+
+  .roster-head-row,.roster-row{
+    display:grid;
+    grid-template-columns:0.9fr 2.8fr 1.3fr;
+    align-items:center;
+    gap:0.5vw;
+  }
+  .roster-head-row{
+    font-size:1.5vh;
+    opacity:0.85;
+    border-bottom:0.12vh solid rgba(196,206,212,0.45);
+    padding:0.2vh 0 0.4vh 0;
+    margin-bottom:0.3vh;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .roster-list{
+    flex:1;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    gap:0.22vh;
+  }
+  .roster-row{
+    font-size:2.2vh;
+    font-weight:700;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    padding:0.12vh 0;
+    border-bottom:0.08vh solid rgba(196,206,212,0.18);
+  }
+  .roster-col-order{ text-align:center; font-weight:800; }
+  .roster-col-pos{ text-align:center; font-weight:700; }
+  .roster-col-name{ text-align:left; }
+
+  /* Flash */
+  .flash-overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.9);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:9999998;
+    pointer-events:none;
+  }
+  .flash-text{
+    font-size:30vh;
+    font-weight:900;
+    padding:4vh 8vw;
+    border-radius:2vh;
+    text-align:center;
+    line-height:1;
+    white-space:pre-line; /* ✅ 允許 \n 第二行 */
+  }
+
+  .flash-greenwhite{ background:radial-gradient(circle at center, rgba(180,255,200,0.28), rgba(0,20,0,0.96)); }
+  .flash-greenwhite .flash-text{
+    color:#e9ffe9;
+    border:1.2vh solid #66ff66;
+    text-shadow:0 0 3vh #66ff66, 0 0 5vh #ffffff;
+    animation:flashGreenWhite 0.22s alternate infinite;
+  }
+  .flash-rgwhite{ background:radial-gradient(circle at center, rgba(255,255,255,0.25), rgba(0,0,0,0.96)); }
+  .flash-rgwhite .flash-text{
+    color:#ffffff;
+    border:1.2vh solid #ff3366;
+    text-shadow:0 0 2.5vh #ff3366, 0 0 4vh #66ff66, 0 0 5vh #ffffff;
+    animation:flashRGWhite 0.22s alternate infinite;
+  }
+  .flash-bluewhite{ background:radial-gradient(circle at center, rgba(160,200,255,0.24), rgba(0,0,0,0.96)); }
+  .flash-bluewhite .flash-text{
+    color:#e6f3ff;
+    border:1.2vh solid #66aaff;
+    text-shadow:0 0 3vh #66aaff, 0 0 5vh #ffffff;
+    animation:flashBlueWhite 0.18s alternate infinite;
+  }
+  .flash-blackwhite{ background:radial-gradient(circle at center, rgba(255,255,255,0.10), rgba(0,0,0,0.96)); }
+  .flash-blackwhite .flash-text{
+    color:#ffffff;
+    border:1.2vh solid #ffffff;
+    text-shadow:0 0 3vh #000000, 0 0 5vh #ffffff;
+    animation:flashBlackWhite 0.18s alternate infinite;
+  }
+  .flash-gan .flash-text{
+    color:#ff3333;
+    border:1.2vh solid #000000;
+    text-shadow:0 0 3vh #000, 0 0 2vh #ff0000;
+  }
+
+  @keyframes flashGreenWhite{
+    0%{ text-shadow:0 0 2vh #33ff66,0 0 3vh #fff; transform:scale(1.03); }
+    100%{ text-shadow:0 0 4vh #fff,0 0 6vh #33ff99; transform:scale(1.10); }
+  }
+  @keyframes flashRGWhite{
+    0%{ text-shadow:0 0 2vh #ff3366,0 0 3vh #66ff66,0 0 4vh #fff; transform:scale(1.03); }
+    100%{ text-shadow:0 0 4vh #fff,0 0 6vh #ff3366,0 0 6vh #66ff66; transform:scale(1.10); }
+  }
+  @keyframes flashBlueWhite{
+    0%{ text-shadow:0 0 2vh #3377ff,0 0 3vh #ffffff; transform:scale(1.03); }
+    100%{ text-shadow:0 0 4vh #ffffff,0 0 6vh #66aaff; transform:scale(1.08); }
+  }
+  @keyframes flashBlackWhite{
+    0%{ text-shadow:0 0 2vh #000000,0 0 3vh #ffffff; transform:scale(1.03); }
+    100%{ text-shadow:0 0 4vh #ffffff,0 0 6vh #000000; transform:scale(1.08); }
+  }
+
+  /* ===============================
+     ✅ B/S/O 動畫字幕（顏色與燈一致）
+     =============================== */
+  .flash-ball{
+    background:radial-gradient(circle at center, rgba(34,197,94,0.22), rgba(0,0,0,0.96));
+  }
+  .flash-ball .flash-text{
+    color:#eaffef;
+    border:1.2vh solid #22c55e;
+    text-shadow:0 0 3vh #22c55e, 0 0 5vh #ffffff;
+    animation: bsoPop 0.18s ease-out both, bsoPulse 0.55s ease-in-out infinite;
+  }
+
+  .flash-strike{
+    background:radial-gradient(circle at center, rgba(250,204,21,0.20), rgba(0,0,0,0.96));
+  }
+  .flash-strike .flash-text{
+    color:#fff7c2;
+    border:1.2vh solid #facc15;
+    text-shadow:0 0 3vh #facc15, 0 0 5vh #ffffff;
+    animation: bsoPop 0.18s ease-out both, bsoPulse 0.55s ease-in-out infinite;
+  }
+
+  .flash-out{
+    background:radial-gradient(circle at center, rgba(239,68,68,0.24), rgba(0,0,0,0.96));
+  }
+  .flash-out .flash-text{
+    color:#ffffff;
+    border:1.2vh solid #ef4444;
+    letter-spacing:0.18em;
+    text-shadow:0 0 3vh #ef4444, 0 0 5vh #ffffff, 0 0 8vh rgba(255,0,0,0.85);
+    animation: outShake 0.18s linear infinite, outPulseBig 0.42s ease-in-out infinite;
+  }
+
+  @keyframes bsoPop{
+    0%{ transform:scale(0.92); opacity:0.0; }
+    100%{ transform:scale(1.04); opacity:1.0; }
+  }
+  @keyframes bsoPulse{
+    0%{ filter:brightness(1.0); transform:scale(1.02); }
+    50%{ filter:brightness(1.35); transform:scale(1.08); }
+    100%{ filter:brightness(1.0); transform:scale(1.02); }
+  }
+  @keyframes outShake{
+    0%{ transform:translate(0,0) scale(1.02); }
+    25%{ transform:translate(-0.6vh,0.4vh) scale(1.05); }
+    50%{ transform:translate(0.6vh,-0.4vh) scale(1.08); }
+    75%{ transform:translate(-0.4vh,-0.6vh) scale(1.05); }
+    100%{ transform:translate(0,0) scale(1.02); }
+  }
+  @keyframes outPulseBig{
+    0%{ filter:brightness(1.0); }
+    50%{ filter:brightness(1.45); }
+    100%{ filter:brightness(1.0); }
+  }
+
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.7);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:9999992;
+  }
+  .overlay.show{ display:flex; animation:overlayIn 0.22s ease-out; }
+  @keyframes overlayIn{ from{ transform:translateY(8vh); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+  .overlay-inner{
+    width:90vw;
+    height:90vh;
+    border-radius:2vh;
+    background:#000;
+    border:0.4vh solid rgba(196,206,212,0.9);
+    box-shadow:0 0 3vh rgba(0,0,0,0.95);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .overlay-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:1vh 1.5vw;
+    background:linear-gradient(90deg,#041e42,#020617);
+    font-size:2.4vh;
+    font-weight:700;
+    letter-spacing:0.08em;
+  }
+  .overlay-title{
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .overlay-close{
+    background:transparent;
+    border:none;
+    color:#fff;
+    font-size:3vh;
+    cursor:pointer;
+  }
+
+  /* ✅ Overlay 內 iframe：不得出現瀏覽器框架感 */
+  .overlay-frame{
+    flex:1;
+    width:100%;
+    border:0 !important;
+    outline:none !important;
+    background:transparent !important;
+  }
+
+  /* ✅ 地圖開框大小：70% */
+  .map-overlay .overlay-inner{
+    width:70vw;
+    height:70vh;
+  }
+
+  /* TextOverlay */
+  .text-inner{
+    width:min(86vw, 980px);
+    height:min(78vh, 760px);
+    border-radius:2vh;
+    background:#000;
+    border:0.4vh solid rgba(196,206,212,0.9);
+    box-shadow:0 0 3vh rgba(0,0,0,0.95);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .text-body{ flex:1; display:flex; flex-direction:column; }
+  .text-area{
+    flex:1;
+    width:100%;
+    background:#000;
+    color:#fff;
+    font-size:2.6vh;
+    padding:1.5vh 1.5vw;
+    border:none;
+    outline:none;
+    resize:none;
+    line-height:1.35;
+  }
+  .text-actions{
+    display:flex;
+    gap:1vw;
+    padding:1vh 1.5vw;
+    justify-content:flex-end;
+    background:linear-gradient(90deg,#020617,#000);
+    border-top:0.2vh solid rgba(196,206,212,0.25);
+  }
+  .roster-editor-inner{
+    width:min(86vw, 760px);
+    max-height:82vh;
+    border-radius:2vh;
+    background:#000;
+    border:0.4vh solid rgba(196,206,212,0.9);
+    box-shadow:0 0 3vh rgba(0,0,0,0.95);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .roster-editor-body{
+    flex:1;
+    overflow:auto;
+    padding:1.5vh 1.5vw;
+  }
+  .roster-editor-row{
+    display:grid;
+    grid-template-columns:minmax(5em,0.6fr) minmax(0,1.7fr) minmax(5em,1fr);
+    align-items:center;
+    gap:1vw;
+    padding:0.7vh 0;
+    border-bottom:0.15vh solid rgba(196,206,212,0.2);
+    font-size:2.4vh;
+  }
+  .roster-editor-row.pitcher{ grid-template-columns:minmax(5em,0.6fr) minmax(0,2.7fr); }
+  .roster-editor-row label{ color:var(--mlb-silver); font-weight:800; }
+  .roster-editor-row select{
+    width:100%;
+    min-width:0;
+    padding:0.7vh 0.8vw;
+    border-radius:0.8vh;
+    border:0.2vh solid rgba(196,206,212,0.65);
+    background:#071529;
+    color:#fff;
+    font-size:2.3vh;
+  }
+  .btn{
+    padding:0.9vh 2.2vh;
+    border-radius:999px;
+    border:0.25vh solid rgba(196,206,212,0.55);
+    background:rgba(4,30,66,0.55);
+    color:#fff;
+    font-size:2.2vh;
+    font-weight:800;
+    letter-spacing:0.08em;
+    cursor:pointer;
+  }
+  .btn:active{ transform:scale(0.98); }
+  .btn.primary{
+    border-color:rgba(39,255,148,0.85);
+    background:rgba(39,255,148,0.12);
+  }
+
+  .map-overlay{ z-index:9999991; background:rgba(0,0,0,0.8); }
+
+  @media (max-aspect-ratio: 3/2){
+    .game-title-box{ padding:0.35vh 2.4vh; }
+    .game-title-text{ font-size:4vh; }
+    .roster-toggle{ right:0; padding:0.7vh 0; }
+    .center-block{ gap:0.6vw; }
+    .osb-block{ gap:1.0vw; }
+    .osb-unit{ padding:0.8vh 1.6vh; }
+    .osb-letter{ font-size:clamp(4.2vh, 4.8vh, 5.4vh); }
+    .light{ width:clamp(2.3vh, 2.7vh, 3.0vh); height:clamp(2.3vh, 2.7vh, 3.0vh); }
+    #gameTimer{ font-size:4.5vh; }
+    .inning-number{ font-size:6.0vh; }
+  }
+
+  /* =========================================================
+     ✅ 首頁 X 關閉取消；其他 Overlay 保留 X（最終規則）
+     ========================================================= */
+  .stage .overlay-header,
+  .stage .overlay-close{
+    display:none !important;
+  }
+  .overlay .overlay-header{ display:flex !important; }
+  .overlay .overlay-close{ display:block !important; }
+
+  /* ===== index.html 緊湊版：縮減空白、重要資訊放大 ===== */
+  .bar{ padding:2px 0.5vw !important; gap:0.15vh !important; }
+  .main-panel{ grid-template-rows:1.55fr 0fr 1.3fr 0fr 0.8fr !important; }
+  .main-spacer{ min-height:0 !important; height:0 !important; }
+  .top-row{ gap:1vw !important; }
+  .team1-block,.team2-block{ padding:0.4vh 0.6vw !important; column-gap:0.8vw !important; }
+  .team-name{ font-size:10vh; } /* 不加 !important，保留 JS 長隊名自動縮字 */
+  .score-box{ padding:0.4vh 0.8vh !important; }
+  .score-number{ font-size:clamp(11vh,15vw,20vh) !important; }
+  .bottom-row{ gap:0.8vw !important; }
+  .center-block{ gap:0.8vw !important; }
+  .inning-box{ padding:0.4vh 1.6vh !important; gap:1vw !important; }
+  .inning-number{ font-size:9vh !important; line-height:1; }
+  .half-indicator{ width:8.5vh !important; height:8.5vh !important; font-size:6vh !important; }
+  .bases-wrapper{ width:21vh !important; height:17vh !important; }
+  .base{ width:7.4vh !important; height:7.4vh !important; }
+  .game-box{ padding:0.3vh 1.4vh !important; }
+  #gameTimer{ font-size:6.8vh !important; }
+  .game-title-box{ padding:0.3vh 2vh !important; }
+  .game-title-text{ font-size:4.2vh !important; }
+  .osb-block{ gap:0.8vw !important; }
+  .osb-unit{ padding:0.5vh 1.2vh !important; gap:0.5vw !important; }
+  .osb-letter{ font-size:6.4vh !important; }
+  .osb-lights{ gap:0.5vw !important; }
+  .light{ width:4.8vh !important; height:4.8vh !important; background:#46586f; border:0.45vh solid #c7d5e8; }
+  .light.on-ball{ background:#22c55e; } .light.on-strike{ background:#facc15; } .light.on-out{ background:#ef4444; }
+  .bp-row{ padding:0 0.8vw !important; gap:1vw !important; }
+  .bp-box{ min-height:10vh !important; padding:0.4vh 0.8vw !important; }
+  .bp-label{ font-size:2.8vh !important; }
+  .bp-name{ font-size:7vh !important; }
+  .roster-toggle{ bottom:1vh !important; font-size:1.6vh !important; padding:0.4vh 0.8vw !important; }
+
+  /* ===== 依截圖排版：左局數+壘包，右上名稱/時間，右下 BSO ===== */
+  .bottom-row{ display:grid !important; grid-template-columns:auto 1fr !important; align-items:center !important; }
+  .center-block{ display:flex !important; align-items:center !important; gap:2vw !important; }
+  .right-block{ display:flex; flex-direction:column; gap:1.2vh; min-width:0; }
+  .timer-title-row{ display:flex; align-items:center; gap:1vw; }
+  .timer-title-row .game-title-box{ flex:1; display:flex; justify-content:center; }
+  .timer-title-row .game-title-text{ font-size:5vh !important; }
+  .osb-block{ justify-content:flex-end !important; }
+  .bases-wrapper{ width:24vh !important; height:20vh !important; }
+  .base{ width:8.6vh !important; height:8.6vh !important; }
+  .bp-row{ gap:0.8vw !important; padding:0 4vw !important; }
+  .bp-box{ max-width:44vw !important; }
+
+  /* 上排降低、名稱變窄、壘包放大往中間靠 */
+  .main-panel{ grid-template-rows:1.0fr 0fr 1.65fr 0fr 0.85fr !important; }
+  .timer-title-row .game-title-box{ flex:0 1 auto !important; margin-left:auto; padding:0.3vh 1.6vh !important; }
+  .timer-title-row .game-title-text{ font-size:4.4vh !important; }
+  .bottom-row{ grid-template-columns:1fr 1.15fr !important; }
+  .center-block{ justify-content:center !important; gap:2.5vw !important; }
+  .bases-wrapper{ width:29vh !important; height:24vh !important; }
+  .base{ width:10.2vh !important; height:10.2vh !important; }
+
+  .bottom-row{ align-items:end !important; }
+  .center-block{ align-items:flex-end !important; }
+  .bases-wrapper{ height:21.5vh !important; margin-bottom:-0.5vh; }
+  .timer-title-row{ justify-content:flex-end !important; }
+
+  .bases-wrapper{ height:20vh !important; margin-top:-2.5vh; }
+  .bottom-row{ grid-template-columns:1.25fr 1fr !important; }
+  .center-block{ padding-left:5vw; }
+
+  .main-panel{ grid-template-rows:0.8fr 0fr 1.85fr 0fr 0.85fr !important; }
+  .bar{ gap:0 !important; }
+  .top-row{ align-items:stretch !important; }
+
+  /* 紅色虛線空白拿掉：中排內容置中並放大填滿 */
+  .bottom-row{ align-items:center !important; }
+  .center-block{ align-items:center !important; }
+  .right-block{ justify-content:center !important; gap:2vh !important; }
+  .bases-wrapper{ width:36vh !important; height:30vh !important; margin-top:0 !important; margin-bottom:0 !important; }
+  .base{ width:12.5vh !important; height:12.5vh !important; }
+  .inning-number{ font-size:12vh !important; }
+  .half-indicator{ width:11vh !important; height:11vh !important; font-size:7.5vh !important; }
+  .osb-letter{ font-size:8vh !important; }
+  .light{ width:6vh !important; height:6vh !important; }
+  .osb-unit{ padding:1vh 1.8vh !important; }
+  #gameTimer{ font-size:8vh !important; }
+
+  /* 中排與投打列之間的空白拿掉 */
+  .main-panel{ grid-template-rows:0.85fr 0fr 1.15fr 0fr 0.9fr !important; }
+  .bp-row{ align-items:center !important; }
+  .bp-box{ min-height:15vh !important; }
+  .bp-name{ font-size:8vh !important; }
+
+  /* 左側好球帶九宮格 */
+  .stage{ padding-left:23vw; }
+  #szPanel{ position:fixed; left:0; top:0; bottom:0; width:23vw; z-index:40;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:1.5vh; background:rgba(2,10,28,.92); border-right:0.3vh solid rgba(255,255,255,.25); }
+  #szTitle{ font-size:3.2vh; font-weight:900; letter-spacing:.15em; color:#ffd43b; }
+  #szArea{ position:relative; width:19vw; height:62vh; }
+  #szZone{ position:absolute; left:22%; right:22%; top:14%; bottom:14%;
+    border:0.45vh solid #fff; border-radius:0.6vh;
+    background:
+      linear-gradient(to right, transparent 33.1%, rgba(255,255,255,.4) 33.1%, rgba(255,255,255,.4) 33.6%, transparent 33.6%, transparent 66.4%, rgba(255,255,255,.4) 66.4%, rgba(255,255,255,.4) 66.9%, transparent 66.9%),
+      linear-gradient(to bottom, transparent 33.1%, rgba(255,255,255,.4) 33.1%, rgba(255,255,255,.4) 33.6%, transparent 33.6%, transparent 66.4%, rgba(255,255,255,.4) 66.4%, rgba(255,255,255,.4) 66.9%, transparent 66.9%);
+  }
+  .sz-pitch{ position:absolute; width:4.6vh; height:4.6vh; border-radius:50%;
+    transform:translate(-50%,-50%); border:0.3vh solid #fff; z-index:5;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.2vh; font-weight:900; color:#fff; text-shadow:0 1px 2px #000; }
+  .sz-pitch.strike{ background:rgba(40,200,90,.92); }
+  .sz-pitch.ball{ background:rgba(230,50,50,.92); }
+  .sz-pitch.last{ width:5.6vh; height:5.6vh; box-shadow:0 0 0 0.45vh #ffd43b; }
+  #szCount{ font-size:2.8vh; font-weight:900; }
+  #szCount .g{ color:#30df82; } #szCount .r{ color:#ff6b6b; }
+</style>
+</head>
+
+<body>
+
+<div class="orientation-warning">
+  <div class="orientation-warning-inner">
+    <div class="orientation-warning-title">棒球記分板</div>
+    <div class="orientation-warning-text">
+      本記分板固定 16:9 橫向顯示，<br>
+      請將手機或平板旋轉為橫向後再使用。
+    </div>
+  </div>
+</div>
+
+<div id="flashOverlay" class="flash-overlay">
+  <div id="flashText" class="flash-text"></div>
+</div>
+
+<!-- ✅ Text Overlay：保留 X -->
+<div id="textOverlay" class="overlay">
+  <div class="text-inner">
+    <div class="overlay-header">
+      <span id="textTitle" class="overlay-title">文字輸入</span>
+      <button id="textClose" class="overlay-close" aria-label="關閉">✕</button>
+    </div>
+    <div class="text-body">
+      <textarea id="textArea" class="text-area" spellcheck="false"></textarea>
+      <div class="text-actions">
+        <button id="textCancel" class="btn">取消</button>
+        <button id="textSave" class="btn primary">儲存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="rosterEditorOverlay" class="overlay">
+  <div class="roster-editor-inner">
+    <div class="overlay-header">
+      <span id="rosterEditorTitle" class="overlay-title">出賽球員選擇</span>
+      <button id="rosterEditorClose" class="overlay-close" aria-label="關閉">✕</button>
+    </div>
+    <div id="rosterEditorBody" class="roster-editor-body"></div>
+    <div class="text-actions">
+      <input id="posRotateInput" inputmode="numeric" autocomplete="off"
+        placeholder="守位輪換 如 135" title="1投 2捕 3一壘 4二壘 5三壘 6游擊 7左外 8中外 9右外；輸入後按 Enter 或套用"
+        style="flex:1;min-width:0;margin-right:auto;padding:1vh 1.2vh;font-size:2.2vh;border-radius:999px;border:0.2vh solid rgba(196,206,212,.6);background:rgba(10,20,40,.9);color:#fff">
+      <button id="posRotateApply" class="btn">套用輪換</button>
+      <button id="rosterEditorCancel" class="btn">取消</button>
+      <button id="rosterEditorSave" class="btn primary">儲存</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="szPanel">
+  <div id="szTitle">好球帶</div>
+  <div id="szArea"><div id="szZone"></div></div>
+  <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
+</div>
+<div class="stage">
+  <div class="bar" id="mainBar">
+
+    <div id="team1RosterPanel" class="roster-panel roster-left"></div>
+    <div id="team2RosterPanel" class="roster-panel roster-right"></div>
+
+    <div class="main-panel">
+      <div class="top-row">
+        <div class="team-column team1-column">
+          <div class="team1-block" id="team1Block">
+            <div id="team1Name" class="team-name">復旦高中</div>
+            <div id="team1ScoreArea" class="score-box">
+              <div id="score1" class="score-number">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="team-column team2-column">
+          <div class="team2-block" id="team2Block">
+            <div id="team2ScoreArea" class="score-box">
+              <div id="score2" class="score-number">0</div>
+            </div>
+            <div id="team2Name" class="team-name team2-name">復旦高中</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="main-spacer" aria-hidden="true"></div>
+      <div class="bottom-row">
+        <div class="center-block">
+          <div id="inningBox" class="inning-box">
+            <div id="inningNumber" class="inning-number">1</div>
+            <div id="halfIndicator" class="half-indicator top">▲</div>
+          </div>
+
+          <div class="bases-wrapper">
+            <div id="base1" class="base"></div>
+            <div id="base2" class="base"></div>
+            <div id="base3" class="base"></div>
+          </div>
+
+        </div>
+
+        <div class="right-block">
+          <div class="timer-title-row">
+
+            <div class="pitch-clock">
+              <div class="game-box">
+                <span id="gameTimer" title="單擊：計時/停止；雙擊：歸零">00:00:00</span>
+              </div>
+            </div>
+          </div>
+        <div class="osb-block">
+          <div id="ballsArea" class="osb-unit">
+            <div class="osb-letter">B</div>
+            <div id="ballsLights" class="osb-lights"></div>
+          </div>
+          <div id="strikesArea" class="osb-unit">
+            <div class="osb-letter">S</div>
+            <div id="strikesLights" class="osb-lights"></div>
+          </div>
+          <div id="outsArea" class="osb-unit">
+            <div class="osb-letter">O</div>
+            <div id="outsLights" class="osb-lights"></div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <div class="main-spacer" aria-hidden="true"></div>
+      <div class="bp-row">
+        <div id="bp1Box" class="bp-box bp-left mode-pitcher" title="投手">
+          <div id="bp1ArrowUp" class="bp-arrow">▲</div>
+          <div class="bp-main">
+            <div id="bp1Label" class="bp-label">投手</div>
+            <div id="bp1Name" class="bp-name">-</div>
+          </div>
+          <div id="bp1ArrowDown" class="bp-arrow">▼</div>
+        </div>
+
+        <div id="bp2Box" class="bp-box bp-right mode-batter" title="滑動或使用箭頭切換目前棒次打者">
+          <div id="bp2ArrowUp" class="bp-arrow">▲</div>
+          <div class="bp-main">
+            <div id="bp2Label" class="bp-label">打者</div>
+            <div id="bp2Name" class="bp-name">-</div>
+          </div>
+          <div id="bp2ArrowDown" class="bp-arrow">▼</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "scoreboard_16x9_worldcup_zh_v1";
+
+let state = {
+  gameTitle: "棒球賽",
+  team1Name: "復旦高中",
+  team2Name: "復旦高中",
+  score1: 0,
+  score2: 0,
+  inning: 1,
+  half: "top",
+  balls: 0,
+  strikes: 0,
+  outs: 0,
+  bases: 0,
+  team1Pitcher: "林O豪",
+  team2Pitcher: "林O廷",
+  team1Roster: [
+    { order: "1", name: "林O豪", pos: "中外野" },
+    { order: "2", name: "張O翔", pos: "游擊" },
+    { order: "3", name: "李O恩", pos: "一壘" },
+    { order: "4", name: "陳O宇", pos: "指定打擊" },
+    { order: "5", name: "黃O宇", pos: "三壘" },
+    { order: "6", name: "吳O翰", pos: "左外野" },
+    { order: "7", name: "邱O宏", pos: "右外野" },
+    { order: "8", name: "趙O安", pos: "二壘" },
+    { order: "9", name: "周O傑", pos: "捕手" }
+  ],
+  team2Roster: [
+    { order: "1", name: "林0廷", pos: "中外野" },
+    { order: "2", name: "郭O豪", pos: "二壘" },
+    { order: "3", name: "王O翔", pos: "右外野" },
+    { order: "4", name: "曾O維", pos: "指定打擊" },
+    { order: "5", name: "楊文仁", pos: "一壘" },
+    { order: "6", name: "陳O安", pos: "三壘" },
+    { order: "7", name: "許O盛", pos: "左外野" },
+    { order: "8", name: "吳O毅", pos: "捕手" },
+    { order: "9", name: "邱O元", pos: "游擊" }
+  ],
+  gameRoster: [
+    { number: "1", name: "江尚宥" },
+    { number: "3", name: "陸翊揚" },
+    { number: "4", name: "陳品成" },
+    { number: "4", name: "羅寓麟" },
+    { number: "6", name: "侯雲輝" },
+    { number: "7", name: "王韋銘" },
+    { number: "8", name: "張澤豪" },
+    { number: "9", name: "顏明淵" },
+    { number: "10", name: "葉旻碩" },
+    { number: "14", name: "黃晨硯" },
+    { number: "15", name: "陳振宇" },
+    { number: "18", name: "葉劉柏珩" },
+    { number: "19", name: "梁烜語" },
+    { number: "21", name: "許祐華" },
+    { number: "23", name: "陳梓豪" },
+    { number: "24", name: "黃楷中" },
+    { number: "25", name: "李祐宇" },
+    { number: "26", name: "李祐澄" }
+  ],
+  bp1Mode: "P",
+  bp2Mode: "P",
+  bp1Index: 0,
+  bp2Index: 0
+};
+
+let gameSeconds = 0;
+let gameRunning = false;
+let gameTimerBaseSeconds = 0; /* 錨點時刻的秒數 */
+let gameTimerStartedAt = null; /* 錨點時間戳，背景暫停後靠它補回 */
+let gameTimerId = null;
+
+let showRoster1 = false;
+let showRoster2 = false;
+
+/* ✅ 記憶：上一個 B/S/O（避免重複跳字幕） */
+let __lastBalls = 0;
+let __lastStrikes = 0;
+let __lastOuts = 0;
+let __firstRemoteSync = true; /* 首筆遠端狀態只同步、不播字幕 */
+let __lastFlashAt = 0;
+let __lastHalf = null;
+let __lastInning = null;
+let __threeOutPending = false;
+let __threeOutTimer = null;
+let __lastSuppressFlashAt = 0;
+function cancelThreeOutFlash(){
+  __threeOutPending = false;
+  if(__threeOutTimer){ clearTimeout(__threeOutTimer); __threeOutTimer = null; }
+}
+function scheduleThreeOutFlash(delayMs){
+  cancelThreeOutFlash();
+  __threeOutPending = true;
+  __threeOutTimer = setTimeout(()=>{
+    __threeOutPending = false; __threeOutTimer = null;
+    showFlash("三出局", "flash-out", 2000);
+  }, delayMs);
+}
+
+/* ===== 隊名字體自動縮放（強制不出 ...）===== */
+function fitOneTeamName(el, baseVh=10, minVh=5.2){
+  if(!el) return;
+  const parent = el.parentElement;
+  if(!parent) return;
+
+  el.style.fontSize = baseVh + "vh";
+  const maxLoops = 40;
+  let loops = 0;
+
+  const vhPx = window.innerHeight / 100;
+  let cur = baseVh * vhPx;
+  const minPx = minVh * vhPx;
+
+  void el.offsetWidth;
+
+  while(el.scrollWidth > el.clientWidth && cur > minPx && loops < maxLoops){
+    cur *= 0.95;
+    el.style.fontSize = cur + "px";
+    loops++;
+  }
+}
+function fitTeamNames(){
+  fitOneTeamName(document.getElementById("team1Name"), 10, 5.2);
+  fitOneTeamName(document.getElementById("team2Name"), 10, 5.2);
+}
+
+/* ===== 全螢幕（雙擊螢幕）===== */
+function isAnyOverlayOpen(){
+  const ids=["textOverlay"];
+  return ids.some(id=>{
+    const el=document.getElementById(id);
+    return el && el.classList.contains("show");
+  });
+}
+function requestFullscreenSafe(target){
+  try{
+    const el = target || document.documentElement;
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if(fn) fn.call(el);
+  }catch(e){}
+}
+function bindDoubleTapFullscreen(){
+  const root = document.getElementById("mainBar") || document.body;
+
+  document.addEventListener("dblclick",()=>{
+    if(isAnyOverlayOpen()) return;
+    requestFullscreenSafe(document.documentElement);
+  }, {passive:true});
+
+  let lastTap=0;
+  root.addEventListener("touchend",(e)=>{
+    if(isAnyOverlayOpen()) return;
+    if(e.changedTouches && e.changedTouches.length>=2) return;
+    const now=Date.now();
+    if(now-lastTap < 280){
+      lastTap=0;
+      requestFullscreenSafe(document.documentElement);
+      return;
+    }
+    lastTap=now;
+  }, {passive:true});
+}
+
+/* ===== 背景透明度（雙指上下滑動） ===== */
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function setBarBgOpacity(v){
+  const bar = document.getElementById("mainBar");
+  if (!bar) return;
+  const val = clamp(v, 0, 1);
+  bar.style.setProperty("--barBgOpacity", val.toFixed(3));
+  try{ localStorage.setItem("barBgOpacity", String(val)); }catch(e){}
+}
+function loadBarBgOpacity(){
+  try{
+    const v = parseFloat(localStorage.getItem("barBgOpacity"));
+    if (!isNaN(v)) setBarBgOpacity(v);
+  }catch(e){}
+}
+function bindBgOpacityGesture(){
+  const bar = document.getElementById("mainBar");
+  if (!bar) return;
+
+  loadBarBgOpacity();
+
+  let active=false, startY=0, startOpacity=1;
+  const getAvgY = (t1,t2)=>(t1.clientY+t2.clientY)/2;
+
+  bar.addEventListener("touchstart",(e)=>{
+    if(e.touches && e.touches.length===2){
+      active=true;
+      startY=getAvgY(e.touches[0],e.touches[1]);
+      const cur=parseFloat(getComputedStyle(bar).getPropertyValue("--barBgOpacity"))||1;
+      startOpacity=cur;
+    }
+  },{passive:true});
+
+  bar.addEventListener("touchmove",(e)=>{
+    if(!active) return;
+    if(!e.touches || e.touches.length!==2) return;
+    e.preventDefault();
+    const y=getAvgY(e.touches[0],e.touches[1]);
+    const dy=y-startY;
+    const next=startOpacity-(dy/400);
+    setBarBgOpacity(next);
+  },{passive:false});
+
+  const end=()=>{ active=false; };
+  bar.addEventListener("touchend",end,{passive:true});
+  bar.addEventListener("touchcancel",end,{passive:true});
+}
+
+/* ===== TextOverlay ===== */
+let __textCb=null;
+function openTextOverlay(title,value,cb){
+  const ov=document.getElementById("textOverlay");
+  const t=document.getElementById("textTitle");
+  const a=document.getElementById("textArea");
+  if(!ov||!t||!a) return;
+  __textCb=cb||null;
+  t.textContent=title||"文字輸入";
+  a.value=(value==null)?"":String(value);
+  ov.classList.add("show");
+  requestAnimationFrame(()=>{ a.focus(); try{a.setSelectionRange(a.value.length,a.value.length);}catch(e){} });
+}
+function closeTextOverlay(){
+  const ov=document.getElementById("textOverlay");
+  if(!ov) return;
+  ov.classList.remove("show");
+  __textCb=null;
+}
+function saveTextOverlay(){
+  const a=document.getElementById("textArea");
+  const val=a?a.value:"";
+  const cb=__textCb;
+  closeTextOverlay();
+  if(cb) cb(val);
+}
+(function(){
+  const ov=document.getElementById("textOverlay");
+  const closeBtn=document.getElementById("textClose");
+  const cancelBtn=document.getElementById("textCancel");
+  const saveBtn=document.getElementById("textSave");
+  if(closeBtn) closeBtn.addEventListener("click",closeTextOverlay);
+  if(cancelBtn) cancelBtn.addEventListener("click",closeTextOverlay);
+  if(saveBtn) saveBtn.addEventListener("click",saveTextOverlay);
+  if(ov) ov.addEventListener("click",(e)=>{ if(e.target===ov) closeTextOverlay(); });
+  const a=document.getElementById("textArea");
+  if(a){
+    a.addEventListener("keydown",(e)=>{
+      if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); saveTextOverlay(); }
+      if(e.key==="Escape"){ e.preventDefault(); closeTextOverlay(); }
+    });
+  }
+})();
+
+/* ===== Flash ===== */
+let flashTimer=null;
+function clearFlashClasses(overlay){
+  overlay.classList.remove(
+    "flash-greenwhite","flash-rgwhite","flash-bluewhite","flash-blackwhite","flash-gan",
+    "flash-ball","flash-strike","flash-out"
+  );
+}
+function showFlash(text,mode,durationMs){
+  const overlay=document.getElementById("flashOverlay");
+  const flashText=document.getElementById("flashText");
+  if(!overlay||!flashText) return;
+  clearFlashClasses(overlay);
+  if(mode) overlay.classList.add(mode);
+  flashText.textContent=text;
+  overlay.removeAttribute("data-tag");
+  overlay.style.display="flex";
+  if(flashTimer) clearTimeout(flashTimer);
+  flashTimer=setTimeout(()=>{ overlay.style.display="none"; overlay.removeAttribute("data-tag"); }, durationMs);
+}
+function toggleFlashSticky(tag,text,mode){
+  const overlay=document.getElementById("flashOverlay");
+  const flashText=document.getElementById("flashText");
+  if(!overlay||!flashText) return;
+  const currentTag=overlay.getAttribute("data-tag");
+  const isVisible=overlay.style.display==="flex";
+  if(isVisible && currentTag===tag){
+    overlay.style.display="none";
+    overlay.removeAttribute("data-tag");
+    if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; }
+    return;
+  }
+  clearFlashClasses(overlay);
+  if(mode) overlay.classList.add(mode);
+  flashText.textContent=text;
+  overlay.setAttribute("data-tag",tag);
+  overlay.style.display="flex";
+  if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; }
+}
+
+/* ===== State ===== */
+function loadState(){
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(saved) state=Object.assign(state, JSON.parse(saved));
+  }catch(e){}
+  normalizeSharedRoster();
+}
+function normalizeSharedRoster(){
+  if(!state.bp1Mode) state.bp1Mode="P";
+  if(!state.bp2Mode) state.bp2Mode="P";
+  if(typeof state.bp1Index!=="number") state.bp1Index=0;
+  if(typeof state.bp2Index!=="number") state.bp2Index=0;
+  const sharedRoster=Array.isArray(state.team1Roster)&&state.team1Roster.length
+    ?state.team1Roster
+    :(state.team2Roster||[]);
+  state.team1Roster=sharedRoster;
+  state.team2Roster=sharedRoster;
+  state.team2Pitcher=state.team1Pitcher||state.team2Pitcher||"";
+  state.bp1Mode="P";
+  state.bp2Mode="B";
+}
+let applyingSharedState=false;
+let firebaseStateRef=null;
+let firebaseReady=false;
+function isSharedMode(){
+  return location.protocol !== "file:" && typeof firebase !== "undefined";
+}
+function syncStateToServer(){
+  if(!firebaseReady || applyingSharedState) return;
+  firebaseStateRef.set(state).catch(()=>{});
+}
+function getStateSignature(value){
+  try{ return JSON.stringify(value); }catch(e){ return ""; }
+}
+function startSharedSync(){
+  if(!isSharedMode()) return;
+  const firebaseConfig={
+    apiKey:"AIzaSyDSmrVOB-fkVZ2gGpW1i-T0kTutbt1nkNc",
+    authDomain:"baseball-scoreboard-2e8e1.firebaseapp.com",
+    databaseURL:"https://baseball-scoreboard-2e8e1-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId:"baseball-scoreboard-2e8e1",
+    storageBucket:"baseball-scoreboard-2e8e1.firebasestorage.app",
+    messagingSenderId:"705407067271",
+    appId:"1:705407067271:web:038af55cf9a2d5ee7fc422"
+  };
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    firebaseStateRef=firebase.database().ref("scoreboard/state");
+    firebaseReady=true;
+    firebaseStateRef.on("value",snapshot=>{
+      const remote=snapshot.val();
+      if(!remote){ syncStateToServer(); return; }
+
+      const previousSignature=getStateSignature(state);
+      applyingSharedState=true;
+      state=Object.assign(state,remote);
+      normalizeSharedRoster();
+      applyRemoteTimer();
+      applyingSharedState=false;
+
+      if(__firstRemoteSync){
+        __firstRemoteSync=false;
+        __lastBalls=state.balls; __lastStrikes=state.strikes; __lastOuts=state.outs; __lastHalf=state.half; __lastInning=state.inning;
+        __lastFlashAt=(state.flashEvent&&state.flashEvent.at)||0;
+      }
+      if(getStateSignature(state)!==previousSignature) renderAll();
+    });
+  }catch(e){ firebaseReady=false; }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  syncStateToServer();
+}
+
+/* ===== Game timer ===== */
+function formatGameTime(sec){
+  const h=Math.floor(sec/3600);
+  const m=Math.floor((sec%3600)/60);
+  const s=sec%60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function renderGameTimer(){
+  const el=document.getElementById("gameTimer");
+  if(!el) return;
+  gameSeconds=currentGameSeconds();
+  el.textContent=formatGameTime(gameSeconds);
+  el.classList.toggle("running", gameRunning);
+}
+function currentGameSeconds(){
+  if(gameRunning && gameTimerStartedAt){
+    return gameTimerBaseSeconds + Math.max(0, Math.floor((Date.now()-gameTimerStartedAt)/1000));
+  }
+  return gameSeconds;
+}
+function tickGameTimer(){
+  gameSeconds=currentGameSeconds();
+  renderGameTimer();
+}
+function ensureGameTimerInterval(){
+  if(gameTimerId) clearInterval(gameTimerId);
+  gameTimerId=setInterval(tickGameTimer,250);
+}
+function syncTimerToState(){
+  if(applyingSharedState) return;
+  gameSeconds=currentGameSeconds();
+  const now=Date.now();
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=gameRunning ? now : null;
+  state.gameTimer={ seconds:gameSeconds, running:gameRunning, at:now };
+  saveState();
+}
+function applyRemoteTimer(){
+  const t=state.gameTimer;
+  if(!t || typeof t.seconds!=="number") return;
+  gameTimerBaseSeconds=t.seconds;
+  gameTimerStartedAt=t.running ? (t.at || Date.now()) : null;
+  gameRunning=!!t.running;
+  gameSeconds=currentGameSeconds();
+  if(gameRunning){
+    ensureGameTimerInterval();
+  }else if(gameTimerId){
+    clearInterval(gameTimerId); gameTimerId=null;
+  }
+  renderGameTimer();
+}
+function startGameTimer(){
+  if(gameRunning) return;
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=Date.now();
+  gameRunning=true;
+  tickGameTimer();
+  ensureGameTimerInterval();
+  syncTimerToState();
+}
+function stopGameTimer(){
+  if(!gameRunning) return;
+  gameSeconds=currentGameSeconds();
+  gameRunning=false;
+  gameTimerBaseSeconds=gameSeconds;
+  gameTimerStartedAt=null;
+  if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  renderGameTimer();
+  syncTimerToState();
+}
+function resetGameTimer(){
+  gameRunning=false;
+  gameSeconds=0;
+  gameTimerBaseSeconds=0;
+  gameTimerStartedAt=null;
+  if(gameTimerId){ clearInterval(gameTimerId); gameTimerId=null; }
+  renderGameTimer();
+  syncTimerToState();
+}
+
+/* ===== Gestures ===== */
+function addLongPress(el,onPress){
+  if(!el) return;
+  let pressTimer=null;
+  const start=()=>{
+    if(pressTimer) return;
+    pressTimer=setTimeout(()=>{ pressTimer=null; onPress&&onPress(); },550);
+  };
+  const cancel=()=>{
+    if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; }
+  };
+  ["mousedown","touchstart"].forEach(e=>el.addEventListener(e,start,{passive:true}));
+  ["mouseup","mouseleave","touchend","touchcancel"].forEach(e=>el.addEventListener(e,cancel,{passive:true}));
+}
+function addTapHandler(el,onSingle,onDouble){
+  if(!el) return;
+  let timer=null;
+  el.addEventListener("click",()=>{
+    if(timer){ clearTimeout(timer); timer=null; onDouble&&onDouble(); }
+    else{ timer=setTimeout(()=>{ timer=null; onSingle&&onSingle(); },220); }
+  });
+}
+function addSwipeHandler(el,onSwipeLeft,onSwipeRight){
+  if(!el) return;
+  let startX=0,startY=0;
+  el.addEventListener("touchstart",(e)=>{
+    const t=e.touches[0];
+    startX=t.clientX; startY=t.clientY;
+  },{passive:true});
+  el.addEventListener("touchend",(e)=>{
+    const t=e.changedTouches[0];
+    const dx=t.clientX-startX;
+    const dy=t.clientY-startY;
+    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)){
+      if(dx<0) onSwipeLeft&&onSwipeLeft();
+      else onSwipeRight&&onSwipeRight();
+    }
+  },{passive:true});
+}
+
+/* ===== BSO ===== */
+function renderLights(container,count,max,type){
+  if(!container) return;
+  container.innerHTML="";
+  for(let i=0;i<max;i++){
+    const d=document.createElement("div");
+    d.className="light";
+    if(i<count){
+      if(type==="b") d.classList.add("on-ball");
+      if(type==="s") d.classList.add("on-strike");
+      if(type==="o") d.classList.add("on-out");
+    }
+    container.appendChild(d);
+  }
+}
+
+/* ================================
+   ✅ 投手改名（名單面板紅框列長按）
+   - 不開新頁，只開 TextOverlay
+   - 改完 renderAll() 讓外部投手欄位同步
+   ================================ */
+function editPitcher(teamNo){
+  const pitcherKey = teamNo===1 ? "team1Pitcher" : "team2Pitcher";
+  const teamName   = teamNo===1 ? state.team1Name : state.team2Name;
+
+  openTextOverlay(`${teamName} 投手名字`, state[pitcherKey]||"", (pval)=>{
+    const v = String(pval ?? "").trim();
+    if(!v) return;
+    state[pitcherKey] = v;
+    saveState();
+    renderAll(); // ✅ 全連動
+  });
+}
+
+/* ===== Rosters ===== */
+function fillRosterPanel(panel, teamNo, teamName, pitcherName, rosterArr){
+  panel.innerHTML="";
+  const header=document.createElement("div");
+  header.className="roster-header";
+  header.innerHTML=`<div class="roster-team">${teamName}</div><div class="roster-sub">球員名單</div>`;
+  panel.appendChild(header);
+
+  const pBox=document.createElement("div");
+  pBox.className="roster-pitcher-box";
+  pBox.innerHTML=`<span class="roster-pitcher-label">投手</span><span class="roster-pitcher-name">${pitcherName||"-"}</span>`;
+  panel.appendChild(pBox);
+
+  /* ✅ 你截圖紅框那條：長按這裡改投手名字（外面同步） */
+  addLongPress(pBox, ()=>editPitcher(teamNo));
+
+  const headRow=document.createElement("div");
+  headRow.className="roster-head-row";
+  headRow.innerHTML=`<div class="roster-col-order">棒次</div><div class="roster-col-name">打者</div><div class="roster-col-pos">守備</div>`;
+  panel.appendChild(headRow);
+
+  const list=document.createElement("div");
+  list.className="roster-list";
+  (rosterArr||[]).forEach(r=>{
+    const row=document.createElement("div");
+    row.className="roster-row";
+    row.innerHTML=`<div class="roster-col-order">${r.order||""}</div><div class="roster-col-name">${r.name||""}</div><div class="roster-col-pos">${r.pos||""}</div>`;
+    list.appendChild(row);
+  });
+  panel.appendChild(list);
+}
+
+function renderRosters(){
+  const p1=document.getElementById("team1RosterPanel");
+  const p2=document.getElementById("team2RosterPanel");
+  if(p1){
+    if(showRoster1){
+      p1.classList.add("show");
+      fillRosterPanel(p1, 1, state.team1Name, state.team1Pitcher, state.team1Roster);
+    }else p1.classList.remove("show");
+  }
+  if(p2){
+    if(showRoster2){
+      p2.classList.add("show");
+      fillRosterPanel(p2, 2, state.team2Name, state.team2Pitcher, state.team2Roster);
+    }else p2.classList.remove("show");
+  }
+}
+
+function formatBatterText(player){
+  if(!player) return "-";
+  const parts=[];
+  if(player.order) parts.push(player.order);
+  if(player.name) parts.push(player.name);
+  if(player.pos) parts.push(player.pos);
+  return parts.join(" ")||"-";
+}
+function clampBPIndex(teamNo){
+  const roster=teamNo===1?(state.team1Roster||[]):(state.team2Roster||[]);
+  const key=teamNo===1?"bp1Index":"bp2Index";
+  if(!Array.isArray(roster)||roster.length===0){ state[key]=0; return; }
+  let idx=state[key];
+  if(typeof idx!=="number"||idx<0) idx=0;
+  if(idx>=roster.length) idx=roster.length-1;
+  state[key]=idx;
+}
+function applyBattingHighlight(){
+  const team1Block=document.getElementById("team1Block");
+  const team2Block=document.getElementById("team2Block");
+  const team1ScoreArea=document.getElementById("team1ScoreArea");
+  const team2ScoreArea=document.getElementById("team2ScoreArea");
+  if(!team1Block||!team2Block||!team1ScoreArea||!team2ScoreArea) return;
+
+  [team1Block,team2Block].forEach(el=>el.classList.remove("team-batting","team-pitching"));
+  [team1ScoreArea,team2ScoreArea].forEach(el=>el.classList.remove("score-batting","score-pitching"));
+
+  if(state.bp1Mode==="B"&&state.bp2Mode==="P"){
+    team1Block.classList.add("team-batting");
+    team1ScoreArea.classList.add("score-batting");
+    team2Block.classList.add("team-pitching");
+    team2ScoreArea.classList.add("score-pitching");
+  }else if(state.bp2Mode==="B"&&state.bp1Mode==="P"){
+    team2Block.classList.add("team-batting");
+    team2ScoreArea.classList.add("score-batting");
+    team1Block.classList.add("team-pitching");
+    team1ScoreArea.classList.add("score-pitching");
+  }else{
+    team1Block.classList.add("team-pitching");
+    team2Block.classList.add("team-pitching");
+    team1ScoreArea.classList.add("score-pitching");
+    team2ScoreArea.classList.add("score-pitching");
+  }
+}
+function renderBPBoxes(){
+  clampBPIndex(2);
+  const roster=state.team1Roster||[];
+
+  const bp2Box=document.getElementById("bp2Box");
+  const bp2Label=document.getElementById("bp2Label");
+  const bp2Name=document.getElementById("bp2Name");
+
+  if(bp2Box&&bp2Label&&bp2Name){
+    bp2Label.textContent="打者";
+    const player=roster.length?roster[state.bp2Index||0]:null;
+    bp2Name.textContent=formatBatterText(player);
+    bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
+  }
+  const bp1Label=document.getElementById("bp1Label");
+  const bp1Name=document.getElementById("bp1Name");
+  if(bp1Label) bp1Label.textContent="投手";
+  if(bp1Name) bp1Name.textContent=state.team1Pitcher||"-";
+}
+function moveBatter(teamNo,delta){
+  const roster=state.team1Roster||[];
+  if(!roster.length) return;
+  let idx=state.bp2Index||0;
+  const len=roster.length;
+  idx=(idx+delta)%len;
+  if(idx<0) idx+=len;
+  state.bp2Index=idx;
+  saveState();
+  renderBPBoxes();
+}
+function toggleBPMode(teamNo){
+  state.bp1Mode="P";
+  state.bp2Mode="B";
+}
+
+function editRoster(teamNo){
+  const rosterKey=teamNo===1?"team1Roster":"team2Roster";
+  const pitcherKey=teamNo===1?"team1Pitcher":"team2Pitcher";
+  const teamName=teamNo===1?state.team1Name:state.team2Name;
+  const current=state[rosterKey]||[];
+  const currentLines=current.map(r=>`${r.order||""},${r.name||""},${r.pos||""}`).join("\n");
+
+  openTextOverlay(`${teamName} 選手名單（每行：棒次,姓名,守備）`, currentLines, (val)=>{
+    const newRoster=[];
+    String(val||"").split("\n").forEach(line=>{
+      const t=line.trim(); if(!t) return;
+      const parts=t.split(",");
+      newRoster.push({ order:(parts[0]||"").trim(), name:(parts[1]||"").trim(), pos:(parts[2]||"").trim() });
+    });
+    if(newRoster.length) state[rosterKey]=newRoster;
+
+    openTextOverlay(`${teamName} 目前投手名字`, state[pitcherKey]||"", (pval)=>{
+      if(pval!=null) state[pitcherKey]=(String(pval||"").trim() || state[pitcherKey] || "");
+      if(teamNo===1) state.bp1Index=0; else state.bp2Index=0;
+      saveState();
+      renderRosters();
+      renderBPBoxes();
+      fitTeamNames();
+    });
+  });
+}
+function editGameRoster(){
+  const current=state.gameRoster||[];
+  const currentLines=current.map(r=>`${r.number||""},${r.name||""}`).join("\n");
+
+  openTextOverlay("出賽名單（每行：背號,姓名）", currentLines, (val)=>{
+    const newRoster=[];
+    String(val||"").split("\n").forEach(line=>{
+      const t=line.trim(); if(!t) return;
+      const parts=t.split(",");
+      newRoster.push({ number:(parts[0]||"").trim(), name:(parts[1]||"").trim() });
+    });
+    state.gameRoster=newRoster;
+    saveState();
+  });
+}
+let rosterEditorTeamNo=1;
+let rosterEditorFields=[];
+let rosterEditorPositionFields=[];
+function closeRosterEditor(){
+  const overlay=document.getElementById("rosterEditorOverlay");
+  if(overlay) overlay.classList.remove("show");
+  const rotateInput=document.getElementById("posRotateInput");
+  if(rotateInput){ rotateInput.value=""; rotateInput.style.borderColor=""; }
+  rosterEditorFields=[];
+  rosterEditorPositionFields=[];
+}
+function openTeamRosterEditor(){
+  const overlay=document.getElementById("rosterEditorOverlay");
+  const title=document.getElementById("rosterEditorTitle");
+  const body=document.getElementById("rosterEditorBody");
+  if(!overlay||!title||!body) return;
+
+  rosterEditorTeamNo=1;
+  rosterEditorFields=[];
+  const roster=state.team1Roster||[];
+  const gameRoster=state.gameRoster||[];
+  const batterFields=[];
+  rosterEditorPositionFields=[];
+  const positionOptions=["P","C","1B","2B","3B","SS","LF","CF","RF","DH"];
+  title.textContent="共用球員名單與守備位置";
+  body.innerHTML="";
+
+  function fillOptions(select,selectedIndex,excludeIndexes){
+    select.innerHTML="";
+    gameRoster.forEach((player,index)=>{
+      if(excludeIndexes.has(index) && index!==selectedIndex) return;
+      const option=document.createElement("option");
+      option.value=String(index);
+      option.textContent=`${player.number||player.order||""},${player.name||""}`;
+      if(index===selectedIndex) option.selected=true;
+      select.appendChild(option);
+    });
+  }
+  function refreshBatterOptions(){
+    const selectedIndexes=new Set(batterFields.map(select=>Number(select.value)));
+    batterFields.forEach(select=>fillOptions(select,Number(select.value),selectedIndexes));
+  }
+  function refreshPositionOptions(){
+    rosterEditorPositionFields.forEach(select=>{
+      const currentValue=select.value;
+      select.innerHTML="";
+      positionOptions.forEach(position=>{
+        const option=document.createElement("option");
+        option.value=position;
+        option.textContent=position;
+        option.selected=position===currentValue;
+        select.appendChild(option);
+      });
+      select.dataset.previousValue=currentValue;
+    });
+  }
+  function swapPositionSelection(select){
+    const previousValue=select.dataset.previousValue;
+    const selectedValue=select.value;
+    const otherSelect=rosterEditorPositionFields.find(other=>other!==select&&other.value===selectedValue);
+    if(otherSelect&&previousValue){
+      otherSelect.value=previousValue;
+      otherSelect.dataset.previousValue=previousValue;
+    }
+    select.dataset.previousValue=selectedValue;
+  }
+  function addField(labelText,currentName,isBatter,index,currentPosition){
+    const row=document.createElement("div");
+    row.className=`roster-editor-row${isBatter?"":" pitcher"}`;
+    const label=document.createElement("label");
+    label.textContent=labelText;
+    const select=document.createElement("select");
+    const usedPositions=new Set(rosterEditorPositionFields.map(positionSelect=>positionSelect.value));
+    const selectedPosition=isBatter&&currentPosition&&!usedPositions.has(currentPosition)
+      ?currentPosition
+      :(isBatter?positionOptions.find(position=>!usedPositions.has(position)):"");
+    const selectedIndex=gameRoster.findIndex(player=>player.name===currentName);
+    fillOptions(select,selectedIndex>=0?selectedIndex:(isBatter?index:0),new Set());
+    if(!gameRoster.length){
+      const option=document.createElement("option");
+      option.textContent="請先設定出賽名單";
+      option.value="";
+      select.appendChild(option);
+    }
+    row.appendChild(label);
+    row.appendChild(select);
+    if(isBatter){
+      const positionSelect=document.createElement("select");
+      positionOptions.forEach(position=>{
+        const option=document.createElement("option");
+        option.value=position;
+        option.textContent=position;
+        option.selected=position===selectedPosition;
+        positionSelect.appendChild(option);
+      });
+      row.appendChild(positionSelect);
+      rosterEditorPositionFields.push(positionSelect);
+      positionSelect.addEventListener("change",()=>{
+        swapPositionSelection(positionSelect);
+        refreshPositionOptions();
+      });
+    }
+    body.appendChild(row);
+    rosterEditorFields.push(select);
+    if(isBatter){
+      batterFields.push(select);
+      select.addEventListener("change",refreshBatterOptions);
+    }
+  }
+
+  roster.forEach((player,index)=>addField(`${player.order||index+1}棒`, player.name||"",true,index+1,player.pos||positionOptions[index+1]||""));
+  refreshBatterOptions();
+  refreshPositionOptions();
+  overlay.classList.add("show");
+}
+function saveTeamRosterEditor(){
+  const gameRoster=state.gameRoster||[];
+  if(!gameRoster.length){ closeRosterEditor(); return; }
+  const pitcherKey="team1Pitcher";
+
+  const rosterKey=rosterEditorTeamNo===1?"team1Roster":"team2Roster";
+  const roster=state[rosterKey]||[];
+  roster.forEach((player,index)=>{
+    const selected=gameRoster[Number(rosterEditorFields[index]?.value)];
+    if(selected) player.name=selected.name||"";
+    if(rosterEditorPositionFields[index]) player.pos=rosterEditorPositionFields[index].value;
+  });
+  const selectedPitcher=roster.find(player=>player.pos==="P");
+  if(selectedPitcher){
+    state[pitcherKey]=selectedPitcher.name||"";
+    state.team2Pitcher=state.team1Pitcher;
+  }
+  state.team2Roster=state.team1Roster;
+  state[rosterKey]=roster;
+  saveState();
+  closeRosterEditor();
+  renderAll();
+}
+function toggleRoster(teamNo){
+  if(teamNo===1) showRoster1=!showRoster1;
+  else showRoster2=!showRoster2;
+  renderRosters();
+}
+/* ===== Render ===== */
+function renderAll(){
+  { const gt=document.getElementById("gameTitleText"); if(gt) gt.textContent=state.gameTitle; }
+  document.getElementById("team1Name").textContent=state.team1Name;
+  document.getElementById("team2Name").textContent=state.team2Name;
+  document.getElementById("score1").textContent=state.score1;
+  document.getElementById("score2").textContent=state.score2;
+
+  fitTeamNames();
+
+  document.getElementById("inningNumber").textContent=state.inning;
+  const h=document.getElementById("halfIndicator");
+  h.textContent=state.half==="top"?"▲":"▼";
+  h.classList.toggle("top",state.half==="top");
+  h.classList.toggle("bot",state.half==="bot");
+
+  document.getElementById("base1").classList.toggle("on",!!(state.bases&1));
+  document.getElementById("base2").classList.toggle("on",!!(state.bases&2));
+  document.getElementById("base3").classList.toggle("on",!!(state.bases&4));
+
+  renderLights(document.getElementById("ballsLights"),state.balls,3,"b");
+  renderLights(document.getElementById("strikesLights"),state.strikes,2,"s");
+  renderLights(document.getElementById("outsLights"),state.outs,2,"o");
+
+  /* ✅ 兩出局：O 燈轉播閃爍（class 掛在 outsArea） */
+  const outsAreaEl = document.getElementById("outsArea");
+  if(outsAreaEl) outsAreaEl.classList.toggle("out-two", state.outs===2);
+
+  /* ✅ B/S/O 變動字幕 */
+  const __suppressFlash = state.suppressFlashAt && (Date.now()-state.suppressFlashAt<5000);
+  if(__suppressFlash){
+    /* 復原：取消已排程的三出局動畫，並收起正在播的誤觸動畫 */
+    cancelThreeOutFlash();
+    if(state.suppressFlashAt !== __lastSuppressFlashAt){
+      __lastSuppressFlashAt = state.suppressFlashAt;
+      const __ov=document.getElementById("flashOverlay");
+      if(__ov) __ov.style.display="none";
+      if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; }
+    }
+  }
+  if(state.balls !== __lastBalls){
+    if(!__suppressFlash && state.balls >= 1 && state.balls > __lastBalls){
+      const mapB = {1:"一壞球", 2:"兩壞球", 3:"三壞球"};
+      const line1 = mapB[state.balls] || `${state.balls} 壞球`;
+      showFlash(`${line1}\nBALL`, "flash-ball", 950);
+    }
+    __lastBalls = state.balls;
+  }
+  if(state.strikes !== __lastStrikes){
+    if(!__suppressFlash && state.strikes >= 1 && state.strikes > __lastStrikes){
+      if(state.strikes === 1){
+        showFlash("一好球", "flash-strike", 900);
+      }else if(state.strikes === 2){
+        showFlash("兩好球\nSTRIKE!", "flash-strike", 1200);
+      }else{
+        showFlash(`${state.strikes} 好球`, "flash-strike", 900);
+      }
+    }
+    __lastStrikes = state.strikes;
+  }
+  if(state.outs !== __lastOuts){
+    if(!__suppressFlash && state.outs === 1 && state.outs > __lastOuts){
+      showFlash("一出局", "flash-out", 1100);
+    }else if(!__suppressFlash && state.outs === 2 && state.outs > __lastOuts){
+      showFlash("兩出局", "flash-out", 1800);
+    }else if(__lastOuts === 2 && state.outs === 0 &&
+             (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
+      /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
+      scheduleThreeOutFlash(350);
+    }
+    __lastOuts = state.outs;
+  }
+  __lastHalf = state.half;
+  __lastInning = state.inning;
+
+  /* operate.html 保送/三振動畫按鈕 */
+  if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
+    __lastFlashAt = state.flashEvent.at;
+    if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
+    else if(state.flashEvent.kind==="strikeout"){
+      showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
+      if(__threeOutPending){
+        scheduleThreeOutFlash(2250);
+      }
+    }
+  }
+
+  renderGameTimer();
+  renderRosters();
+  renderBPBoxes();
+}
+
+function switchHalfInning(){
+  const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
+              bases:state.bases, half:state.half, inning:state.inning||1 };
+  state.balls=0; state.strikes=0; state.outs=0; state.bases=0;
+  if(state.half==="bot"){ state.half="top"; state.inning=(state.inning||1)+1; }
+  else state.half="bot";
+  state.preSwitch={ ...pre, postHalf:state.half, postInning:state.inning||1, at:Date.now() };
+}
+function resetGameState(){
+  state.score1=0; state.score2=0;
+  state.inning=1; state.half="top";
+  state.balls=0; state.strikes=0; state.outs=0;
+  state.bases=0;
+  state.bp1Index=0;
+  state.bp2Index=0;
+  state.bp1Mode="P";
+  state.bp2Mode="B";
+  saveState();
+  stopGameTimer();
+  resetGameTimer();
+  renderAll();
+}
+function resetAll(){
+  resetGameState();
+}
+
+/* Bind */
+function bindEvents(){
+  const resetBadge=document.getElementById("resetBadge");
+  if(resetBadge) addLongPress(resetBadge, resetAll);
+
+  const rosterToggle=document.getElementById("rosterToggle");
+  if(rosterToggle) rosterToggle.addEventListener("click",editGameRoster);
+
+  const rosterEditorClose=document.getElementById("rosterEditorClose");
+  const rosterEditorCancel=document.getElementById("rosterEditorCancel");
+  const rosterEditorSave=document.getElementById("rosterEditorSave");
+  const rosterEditorOverlay=document.getElementById("rosterEditorOverlay");
+  if(rosterEditorClose) rosterEditorClose.addEventListener("click",closeRosterEditor);
+  if(rosterEditorCancel) rosterEditorCancel.addEventListener("click",closeRosterEditor);
+  if(rosterEditorSave) rosterEditorSave.addEventListener("click",saveTeamRosterEditor);
+  const posRotateInput=document.getElementById("posRotateInput");
+  const posRotateApply=document.getElementById("posRotateApply");
+  function applyPosRotate(){
+    if(!posRotateInput) return;
+    const digits=posRotateInput.value.replace(/\D/g,"").split("");
+    const map={"1":"P","2":"C","3":"1B","4":"2B","5":"3B","6":"SS","7":"LF","8":"CF","9":"RF"};
+    const cycle=digits.map(d=>map[d]).filter(Boolean);
+    const counts={};
+    rosterEditorPositionFields.forEach(select=>{ counts[select.value]=(counts[select.value]||0)+1; });
+    if(cycle.length!==digits.length||cycle.length<2||new Set(cycle).size!==cycle.length||cycle.some(pos=>counts[pos]!==1)){
+      posRotateInput.style.borderColor="#ff6b6b"; return;
+    }
+    posRotateInput.style.borderColor="";
+    rosterEditorPositionFields.forEach(select=>{
+      const i=cycle.indexOf(select.value);
+      if(i>=0){
+        select.value=cycle[(i+1)%cycle.length];
+        select.dataset.previousValue=select.value;
+        select.style.outline="0.35vh solid #ffd43b";
+        setTimeout(()=>{select.style.outline="";},1600);
+      }
+    });
+    posRotateInput.value="";
+    posRotateInput.focus();
+  }
+  if(posRotateApply) posRotateApply.addEventListener("click",applyPosRotate);
+  if(posRotateInput) posRotateInput.addEventListener("keydown",(e)=>{
+    if(e.key==="Enter"){ e.preventDefault(); applyPosRotate(); }
+  });
+  if(rosterEditorOverlay) rosterEditorOverlay.addEventListener("click",(e)=>{
+    if(e.target===rosterEditorOverlay) closeRosterEditor();
+  });
+
+  const gameTitleBox=document.getElementById("gameTitleBox");
+  if(gameTitleBox){
+    gameTitleBox.addEventListener("click", (event)=>{
+      if(event.detail === 1){
+        resetGameState();
+        toggleFlashSticky("game-reset","比賽開始","flash-greenwhite");
+      }
+    });
+    addLongPress(gameTitleBox, ()=>{
+      openTextOverlay("請輸入比賽名稱", state.gameTitle, (val)=>{
+        const v=String(val||"").trim();
+        if(!v) return;
+        state.gameTitle=v;
+        saveState(); renderAll();
+      });
+    });
+  }
+
+  const t1NameEl=document.getElementById("team1Name");
+  const t2NameEl=document.getElementById("team2Name");
+  addLongPress(t1NameEl, ()=> openTextOverlay("請輸入隊名", state.team1Name, (v)=>{ v=String(v||"").trim(); if(!v) return; state.team1Name=v; saveState(); renderAll(); }) );
+  addLongPress(t2NameEl, ()=> openTextOverlay("請輸入隊名", state.team2Name, (v)=>{ v=String(v||"").trim(); if(!v) return; state.team2Name=v; saveState(); renderAll(); }) );
+
+  addTapHandler(t1NameEl, null, openTeamRosterEditor);
+  addTapHandler(t2NameEl, null, openTeamRosterEditor);
+
+  addTapHandler(document.getElementById("team1ScoreArea"),
+    ()=>{ state.score1++; saveState(); renderAll(); },
+    ()=>{ state.score1=Math.max(0,state.score1-1); saveState(); renderAll(); }
+  );
+  addTapHandler(document.getElementById("team2ScoreArea"),
+    ()=>{ state.score2++; saveState(); renderAll(); },
+    ()=>{ state.score2=Math.max(0,state.score2-1); saveState(); renderAll(); }
+  );
+
+  addTapHandler(document.getElementById("inningBox"),
+    ()=>{ state.inning++; saveState(); renderAll(); },
+    ()=>{ state.inning=Math.max(1,state.inning-1); saveState(); renderAll(); }
+  );
+  document.getElementById("halfIndicator").addEventListener("click",(e)=>{
+    e.stopPropagation();
+    state.half = state.half==="top" ? "bot" : "top";
+    saveState(); renderAll();
+  });
+
+  document.getElementById("base1").addEventListener("click",()=>{ state.bases^=1; saveState(); renderAll(); });
+  document.getElementById("base2").addEventListener("click",()=>{ state.bases^=2; saveState(); renderAll(); });
+  document.getElementById("base3").addEventListener("click",()=>{ state.bases^=4; saveState(); renderAll(); });
+
+  document.getElementById("ballsArea").addEventListener("click",()=>{ state.balls=(state.balls<3)?state.balls+1:0; saveState(); renderAll(); });
+  document.getElementById("strikesArea").addEventListener("click",()=>{ state.strikes=(state.strikes<2)?state.strikes+1:0; saveState(); renderAll(); });
+  document.getElementById("outsArea").addEventListener("click",()=>{
+    if(state.outs<2){state.outs+=1;}else{switchHalfInning();}
+    state.balls=0;
+    state.strikes=0;
+    saveState();
+    renderAll();
+  });
+
+  const gameTimerEl=document.getElementById("gameTimer");
+  addTapHandler(gameTimerEl,
+    ()=>{ gameRunning?stopGameTimer():startGameTimer(); },
+    ()=>{ resetGameTimer(); }
+  );
+
+  const roster1=document.getElementById("team1RosterPanel");
+  const roster2=document.getElementById("team2RosterPanel");
+  if(roster1){ addLongPress(roster1,()=>editRoster(1)); addTapHandler(roster1,null,()=>toggleRoster(1)); }
+  if(roster2){ addLongPress(roster2,()=>editRoster(2)); addTapHandler(roster2,null,()=>toggleRoster(2)); }
+
+  const bp1Box=document.getElementById("bp1Box");
+  const bp2Box=document.getElementById("bp2Box");
+  addSwipeHandler(bp2Box,()=>{ moveBatter(2,+1); },()=>{ moveBatter(2,-1); });
+
+  const bp1ArrowUp=document.getElementById("bp1ArrowUp");
+  const bp1ArrowDown=document.getElementById("bp1ArrowDown");
+  const bp2ArrowUp=document.getElementById("bp2ArrowUp");
+  const bp2ArrowDown=document.getElementById("bp2ArrowDown");
+  if(bp2ArrowUp) bp2ArrowUp.addEventListener("click",(e)=>{ e.stopPropagation(); moveBatter(2,-1); });
+  if(bp2ArrowDown) bp2ArrowDown.addEventListener("click",(e)=>{ e.stopPropagation(); moveBatter(2,+1); });
+
+  window.addEventListener("resize", ()=>{
+    fitTeamNames();
+  });
+}
+
+function init(){
+  loadState();
+
+  /* ✅ 初始化 last 值：避免剛進頁面就因為 localStorage 的狀態直接跳字幕 */
+  __lastBalls = state.balls;
+  __lastStrikes = state.strikes;
+  __lastOuts = state.outs;
+  __lastFlashAt = (state.flashEvent && state.flashEvent.at) || 0;
+
+  renderAll();
+  bindEvents();
+
+  bindBgOpacityGesture();
+  startSharedSync();
+
+  if(!getComputedStyle(document.getElementById("mainBar")).getPropertyValue("--barBgOpacity").trim()){
+    setBarBgOpacity(1);
+  }
+
+  fitTeamNames();
+  requestAnimationFrame(()=>fitTeamNames());
+
+  bindDoubleTapFullscreen();
+}
+init();
+</script>
+<script>
+/* 螢幕不休眠 */
+(function(){
+  let wakeLock=null;
+  async function requestWakeLock(){
+    try{
+      if("wakeLock" in navigator && document.visibilityState==="visible"){
+        wakeLock=await navigator.wakeLock.request("screen");
+      }
+    }catch(e){}
+  }
+  requestWakeLock();
+  document.addEventListener("visibilitychange",requestWakeLock);
+  document.addEventListener("pointerdown",requestWakeLock,{passive:true});
+})();
+</script>
+<script>
+(function(){
+  const area=document.getElementById("szArea");
+  const zone=document.getElementById("szZone");
+  const countEl=document.getElementById("szCount");
+  let pitchList=[], clearedAt=0, lastBatterKey=null, lastCountKey=null;
+  function renderSz(){
+    area.querySelectorAll(".sz-pitch").forEach(n=>n.remove());
+    let s=0,b=0;
+    pitchList.forEach((p,i)=>{
+      const strike=p.nx>=0&&p.nx<=1&&p.ny>=0&&p.ny<=1;
+      strike?s++:b++;
+      const d=document.createElement("div");
+      d.className="sz-pitch "+(strike?"strike":"ball")+(i===pitchList.length-1?" last":"");
+      /* zone 在 area 內 left22% right22% top14% bottom14% */
+      d.style.left=(22+p.nx*56)+"%";
+      d.style.top=(14+p.ny*72)+"%";
+      d.textContent=i+1;
+      area.appendChild(d);
+    });
+    countEl.innerHTML=`<span class="g">好球 ${s}</span> · <span class="r">壞球 ${b}</span>`;
+  }
+  function clearSz(){
+    pitchList=[]; clearedAt=Date.now(); renderSz();
+  }
+  try{
+    if(window.firebase&&firebase.apps.length){
+      firebase.database().ref("scoreboard/pitchTrack").on("value",snap=>{
+        const v=snap.val();
+        if(!v||!Array.isArray(v.list)) { pitchList=[]; renderSz(); return; }
+        if(v.at&&v.at<clearedAt) return; /* 已清除的舊資料不回來 */
+        pitchList=v.list; renderSz();
+      });
+      firebase.database().ref("scoreboard/state").on("value",snap=>{
+        const st=snap.val()||{};
+        const batterKey=String(st.bp2Index||0);
+        const countKey=(st.balls||0)+"-"+(st.strikes||0);
+        if(lastBatterKey!==null&&batterKey!==lastBatterKey) clearSz();
+        else if(lastCountKey!==null&&countKey==="0-0"&&lastCountKey!=="0-0") clearSz();
+        lastBatterKey=batterKey; lastCountKey=countKey;
+      });
+    }
+  }catch(e){}
+  renderSz();
+})();
+</script>
+</body>
+</html>
