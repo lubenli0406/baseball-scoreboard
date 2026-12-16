@@ -29,13 +29,14 @@
 
   #bug {
     position: absolute;
-    left: 48px; bottom: 44px;
+    left: min(48px, 3vw); bottom: min(44px, 4vh);
     opacity: 0;
-    transform: translateY(14px);
+    transform-origin: left bottom;
+    transform: translateY(14px) scale(var(--scale, 1));
     transition: opacity .45s ease, transform .45s ease;
     filter: drop-shadow(0 10px 24px rgba(0,0,0,.45));
   }
-  #bug.show { opacity: 1; transform: none; }
+  #bug.show { opacity: 1; transform: scale(var(--scale, 1)); }
 
   #players {
     display: flex; gap: 10px; margin-bottom: 10px;
@@ -235,6 +236,7 @@ function render(raw) {
   $("pitcher").innerHTML = d.pitcher ? "<small>投手</small>" + escapeHtml(d.pitcher) : "";
   $("batter").innerHTML  = d.batter  ? "<small>打者</small>" + escapeHtml(d.batter)  : "";
   $("bug").classList.add("show");
+  fit();
 
   if (prevOuts !== null && prevOuts !== 2 && d.outs === 2) {
     $("twoOut").classList.add("show");
@@ -246,6 +248,16 @@ function render(raw) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
+/* 依視窗寬度自動縮放：1920x1080 來源維持原尺寸，手機預覽自動縮到完整顯示 */
+function fit() {
+  const bug = $("bug");
+  const w = bug.offsetWidth, h = bug.offsetHeight;
+  if (!w || !h) return;
+  const scale = Math.min(1, (innerWidth - 24) / w, (innerHeight - 24) / h);
+  bug.style.setProperty("--scale", scale);
+}
+addEventListener("resize", fit);
 
 const params = new URLSearchParams(location.search);
 if (params.has("bg")) document.body.classList.add("field");
