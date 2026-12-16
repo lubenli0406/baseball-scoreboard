@@ -914,6 +914,37 @@ const APP_META = {
   #ballsArea .osb-count{ color:#4ade80; }
   #strikesArea .osb-count{ color:#fde047; }
   #outsArea .osb-count{ color:#f87171; }
+  .flash-btns{ display:flex; flex-direction:column; gap:1vh; }
+  .flash-btn{
+    padding:1.2vh 2.2vw; border-radius:999px; color:#fff;
+    font-size:3.4vh; font-weight:900; letter-spacing:0.12em; cursor:pointer;
+    touch-action:manipulation;
+  }
+  .flash-btn.walk{ background:linear-gradient(135deg,#14532d,#052e16); border:0.35vh solid #4ade80; }
+  .flash-btn.strikeout{ background:linear-gradient(135deg,#7f1d1d,#2a0505); border:0.35vh solid #f87171; }
+  .flash-btn:active{ filter:brightness(1.5); }
+  /* 投打姓名欄更靠近（彼此靠近並往上靠） */
+  .bp-row{ gap:0.6vw !important; padding:0 5vw !important; align-items:flex-start !important; }
+  .bp-box{ max-width:36vw !important; }
+  /* 上方比數/隊名縮減，下方常操作區變大 */
+  :root{ --scoreW: clamp(10vw, 13vh, 16vw) !important; }
+  .main-panel{ grid-template-rows:0.95fr 0fr 1.6fr 0fr 1.05fr !important; }
+  .team1-block,.team2-block{ padding:0.3vh 0.6vw !important; }
+  .score-box{ padding:0.3vh 0.6vh !important; }
+  .score-number{ font-size:clamp(7vh,9vw,11vh) !important; }
+  .bso-btn{ width:8vh !important; height:8vh !important; font-size:5.2vh !important; }
+  .osb-letter{ font-size:7.5vh !important; }
+  .osb-count{ font-size:9.5vh !important; min-width:7vh !important; }
+  .osb-unit{ padding:0.8vh 1.6vh !important; }
+  .flash-btn{ font-size:4.4vh !important; padding:1.8vh 2.6vw !important; }
+  .inning-number{ font-size:10.5vh !important; }
+  .half-indicator{ width:9.5vh !important; height:9.5vh !important; font-size:6.5vh !important; }
+  .bases-wrapper{ width:24vh !important; height:20vh !important; }
+  .base{ width:8.6vh !important; height:8.6vh !important; }
+  #gameTimer{ font-size:7.6vh !important; }
+  .bp-box{ min-height:14vh !important; }
+  .bp-name{ font-size:7vh !important; }
+  .bp-label{ font-size:3vh !important; }
   /* 直向遮罩關閉鈕 */
   .orientation-close{
     margin-top:2.4vh; padding:1.4vh 5vw; border-radius:999px;
@@ -1048,6 +1079,10 @@ const APP_META = {
             <div id="outsLights" class="osb-count">0</div>
             <button class="bso-btn" data-field="outs" data-delta="1" aria-label="O 加">+</button>
           </div>
+          <div class="flash-btns">
+            <button class="flash-btn walk" data-flash="walk">保送</button>
+            <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
+          </div>
         </div>
       </div>
 
@@ -1175,8 +1210,8 @@ function fitOneTeamName(el, baseVh=10, minVh=5.2){
   }
 }
 function fitTeamNames(){
-  fitOneTeamName(document.getElementById("team1Name"), 10, 5.2);
-  fitOneTeamName(document.getElementById("team2Name"), 10, 5.2);
+  fitOneTeamName(document.getElementById("team1Name"), 7.2, 4.2);
+  fitOneTeamName(document.getElementById("team2Name"), 7.2, 4.2);
 }
 
 /* ===== 全螢幕（雙擊螢幕）===== */
@@ -1994,6 +2029,10 @@ function bindEvents(){
       e.stopPropagation();
       const field=btn.dataset.field;
       const delta=Number(btn.dataset.delta)||0;
+      if(field==="balls" && delta>0 && state.balls>=3){
+        state.balls=0; state.strikes=0;
+        saveState(); renderAll(); return;
+      }
       if(field==="outs" && delta>0 && state.outs>=2){
         state.outs=0; state.balls=0; state.strikes=0;
         saveState(); renderAll(); return;
@@ -2002,6 +2041,20 @@ function bindEvents(){
       if(next===state[field]) return;
       state[field]=next;
       if(field==="outs"){ state.balls=0; state.strikes=0; }
+      saveState();
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll(".flash-btn").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      if(btn.dataset.flash==="walk"){
+        state.balls=0; state.strikes=0;
+      }else if(btn.dataset.flash==="strikeout"){
+        state.outs = state.outs>=2 ? 0 : state.outs+1;
+        state.balls=0; state.strikes=0;
+      }
+      state.flashEvent={ kind:btn.dataset.flash, at:Date.now() };
       saveState();
       renderAll();
     });

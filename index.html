@@ -896,7 +896,7 @@ const APP_META = {
   .main-spacer{ min-height:0 !important; height:0 !important; }
   .top-row{ gap:1vw !important; }
   .team1-block,.team2-block{ padding:0.4vh 0.6vw !important; column-gap:0.8vw !important; }
-  .team-name{ font-size:10.5vh !important; }
+  .team-name{ font-size:10vh; } /* 不加 !important，保留 JS 長隊名自動縮字 */
   .score-box{ padding:0.4vh 0.8vh !important; }
   .score-number{ font-size:clamp(11vh,15vw,20vh) !important; }
   .bottom-row{ gap:0.8vw !important; }
@@ -971,11 +971,9 @@ const APP_META = {
   </div>
 </div>
 
-<div id="resetBadge" class="reset-badge" title="長按全部歸 0">0</div>
 
 <div class="stage">
   <div class="bar" id="mainBar">
-    <div id="rosterToggle" class="roster-toggle" title="開/關出賽名單">出賽名單</div>
 
     <div id="team1RosterPanel" class="roster-panel roster-left"></div>
     <div id="team2RosterPanel" class="roster-panel roster-right"></div>
@@ -1141,6 +1139,8 @@ let showRoster2 = false;
 let __lastBalls = 0;
 let __lastStrikes = 0;
 let __lastOuts = 0;
+let __firstRemoteSync = true; /* 首筆遠端狀態只同步、不播字幕 */
+let __lastFlashAt = 0;
 
 /* ===== 隊名字體自動縮放（強制不出 ...）===== */
 function fitOneTeamName(el, baseVh=10, minVh=5.2){
@@ -1398,6 +1398,11 @@ function startSharedSync(){
       normalizeSharedRoster();
       applyingSharedState=false;
 
+      if(__firstRemoteSync){
+        __firstRemoteSync=false;
+        __lastBalls=state.balls; __lastStrikes=state.strikes; __lastOuts=state.outs;
+        __lastFlashAt=(state.flashEvent&&state.flashEvent.at)||0;
+      }
       if(getStateSignature(state)!==previousSignature) renderAll();
     });
   }catch(e){ firebaseReady=false; }
@@ -1876,6 +1881,13 @@ function renderAll(){
     __lastOuts = state.outs;
   }
 
+  /* operate.html 保送/三振動畫按鈕 */
+  if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
+    __lastFlashAt = state.flashEvent.at;
+    if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
+    else if(state.flashEvent.kind==="strikeout") showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
+  }
+
   renderGameTimer();
   renderRosters();
   renderBPBoxes();
@@ -2011,6 +2023,7 @@ function init(){
   __lastBalls = state.balls;
   __lastStrikes = state.strikes;
   __lastOuts = state.outs;
+  __lastFlashAt = (state.flashEvent && state.flashEvent.at) || 0;
 
   renderAll();
   bindEvents();
