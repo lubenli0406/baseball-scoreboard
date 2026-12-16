@@ -1206,6 +1206,20 @@ let __lastFlashAt = 0;
 let __lastHalf = null;
 let __lastInning = null;
 let __threeOutPending = false;
+let __threeOutTimer = null;
+let __lastSuppressFlashAt = 0;
+function cancelThreeOutFlash(){
+  __threeOutPending = false;
+  if(__threeOutTimer){ clearTimeout(__threeOutTimer); __threeOutTimer = null; }
+}
+function scheduleThreeOutFlash(delayMs){
+  cancelThreeOutFlash();
+  __threeOutPending = true;
+  __threeOutTimer = setTimeout(()=>{
+    __threeOutPending = false; __threeOutTimer = null;
+    showFlash("三出局", "flash-out", 2000);
+  }, delayMs);
+}
 
 /* ===== 隊名字體自動縮放（強制不出 ...）===== */
 function fitOneTeamName(el, baseVh=10, minVh=5.2){
@@ -1974,6 +1988,16 @@ function renderAll(){
 
   /* ✅ B/S/O 變動字幕 */
   const __suppressFlash = state.suppressFlashAt && (Date.now()-state.suppressFlashAt<5000);
+  if(__suppressFlash){
+    /* 復原：取消已排程的三出局動畫，並收起正在播的誤觸動畫 */
+    cancelThreeOutFlash();
+    if(state.suppressFlashAt !== __lastSuppressFlashAt){
+      __lastSuppressFlashAt = state.suppressFlashAt;
+      const __ov=document.getElementById("flashOverlay");
+      if(__ov) __ov.style.display="none";
+      if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; }
+    }
+  }
   if(state.balls !== __lastBalls){
     if(!__suppressFlash && state.balls >= 1 && state.balls > __lastBalls){
       const mapB = {1:"一壞球", 2:"兩壞球", 3:"三壞球"};
@@ -2002,13 +2026,7 @@ function renderAll(){
     }else if(__lastOuts === 2 && state.outs === 0 &&
              (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
       /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
-      __threeOutPending = true;
-      setTimeout(()=>{
-        if(__threeOutPending){
-          __threeOutPending = false;
-          showFlash("三出局", "flash-out", 2000);
-        }
-      }, 350);
+      scheduleThreeOutFlash(350);
     }
     __lastOuts = state.outs;
   }
@@ -2022,8 +2040,7 @@ function renderAll(){
     else if(state.flashEvent.kind==="strikeout"){
       showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
       if(__threeOutPending){
-        __threeOutPending = false;
-        setTimeout(()=>{ showFlash("三出局", "flash-out", 2000); }, 2250);
+        scheduleThreeOutFlash(2250);
       }
     }
   }
