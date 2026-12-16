@@ -102,7 +102,7 @@
   </div>
 </div>
 <script>
-const VERSION="rt v2026.12.16-2335";
+const VERSION="rt v2026.12.16-2340";
 document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
@@ -443,119 +443,43 @@ function detectLoop(){
     const y0=Math.max(0,(zoneState.cy-zoneState.h*1.6)/100*DH);
     const y1=Math.min(DH,(zoneState.cy+zoneState.h*1.6)/100*DH);
     const now=performance.now();
-    /* 只偵測球：先把移動像素切成連通區塊，只留「小而接近圓形」的區塊
-       （球），打者揮棒、捕手、跑者都是大區塊或細長區塊，直接排除。
-       再要求軌跡連續、速度合理、整體往下（球往本壘飛），
-       隨機小噪點湊不出這種軌跡，不會被記錄。 */
-    const mask=new Uint8Array(DW*DH);
-    for(let y=Math.floor(y0);y<y1;y++){
-      for(let x=Math.floor(x0);x<x1;x++){
-        const i=(y*DW+x)*4;
-        const d=Math.abs(frame[i]-baseFrame[i])+
-                Math.abs(frame[i+1]-baseFrame[i+1])+
-                Math.abs(frame[i+2]-baseFrame[i+2]);
-        const r=frame[i],g=frame[i+1],b=frame[i+2];
-        const bright=(r+g+b)/3;
-        const sat=Math.max(r,g,b)-Math.min(r,g,b);
-        if(d>sensitivity*3&&bright>=170&&sat<=50) mask[y*DW+x]=1;
-      }
-    }
-    const seen=new Uint8Array(DW*DH);
-    const cands=[];
-    for(let y=Math.floor(y0);y<y1;y++){
-      for(let x=Math.floor(x0);x<x1;x++){
-        const idx=y*DW+x;
-        if(!mask[idx]||seen[idx]) continue;
-        /* BFS 連通區塊 */
-        let n=0,sx=0,sy=0,bright=0,sat=0;
-        let minx=x,maxx=x,miny=y,maxy=y;
-        const stack=[idx]; seen[idx]=1;
-        while(stack.length){
-          const cur=stack.pop();
-          const cx0=cur%DW, cy0=(cur/DW)|0;
-          n++; sx+=cx0; sy+=cy0;
-          const pi=cur*4;
-          const r=frame[pi],g=frame[pi+1],b=frame[pi+2];
-          bright+=(r+g+b)/3;
-          sat+=Math.max(r,g,b)-Math.min(r,g,b);
-          if(cx0<minx)minx=cx0; if(cx0>maxx)maxx=cx0;
-          if(cy0<miny)miny=cy0; if(cy0>maxy)maxy=cy0;
-          const nb=[cur-1,cur+1,cur-DW,cur+DW];
-          for(const q of nb){
-            if(q<0||q>=DW*DH||seen[q]||!mask[q]) continue;
-            const qx=q%DW;
-            if(Math.abs(qx-cx0)>1) continue;
-            seen[q]=1; stack.push(q);
+    /* 新方式（不用候選點）：骨架判定出手後，在好球帶周邊 ROI 累積
+       「移動亮像素」的加權重心；球進本壘時重心落在接球位置，
+       出手後約 0.55 秒取重心為終點判定好壞球。 */
+    if(releaseInfo&&now-releaseInfo.at<900){
+      let sw=0,sx=0,sy=0;
+      for(let y=Math.floor(y0);y<y1;y++){
+        for(let x=Math.floor(x0);x<x1;x++){
+          const i=(y*DW+x)*4;
+          const d=Math.abs(frame[i]-baseFrame[i])+
+                  Math.abs(frame[i+1]-baseFrame[i+1])+
+                  Math.abs(frame[i+2]-baseFrame[i+2]);
+          const r=frame[i],g=frame[i+1],b=frame[i+2];
+          const bright=(r+g+b)/3;
+          const sat=Math.max(r,g,b)-Math.min(r,g,b);
+          if(d>60&&bright>=150&&sat<=70){
+            const w=d;
+            sw+=w; sx+=x*w; sy+=y*w;
           }
         }
-        const bw=maxx-minx+1, bh=maxy-miny+1;
-        /* 球的條件：面積小、寬高接近（差分會出現新舊兩個位置，
-           允許略為拉長）、平均亮度偏高（白球） */
-        if(n>=3&&n<=400&&bw<=32&&bh<=32&&
-           Math.max(bw,bh)/Math.min(bw,bh)<=3.2){
-          cands.push({x:sx/n/DW*100,y:sy/n/DH*100,n});
-        }
       }
-    }
-    /* 從候選中挑最像延續軌跡的那個：靠近預測位置、大小相近 */
-    let pick=null;
-    if(cands.length){
-      if(trackPts.length){
-        const last=trackPts[trackPts.length-1];
-        const prev=trackPts[trackPts.length-2]||last;
-        const px=last.x+(last.x-prev.x), py=last.y+(last.y-prev.y);
-        let best=1e9;
-        for(const c of cands){
-          const dist=Math.hypot(c.x-px,c.y-py);
-          if(dist<18&&dist<best){ best=dist; pick=c; }
-        }
-      }else{
-        const upper=cands;
-        if(upper.length){
-          upper.sort((a,b)=>a.n-b.n);
-          pick=upper[0];
-        }
+      if(sw>0){
+        const cx=sx/sw/DW*100, cy=sy/sw/DH*100;
+        if(!releaseInfo.centroid) releaseInfo.centroid={x:cx,y:cy,n:0};
+        const c=releaseInfo.centroid;
+        /* 越接近接球時刻權重越高 */
+        const age=now-releaseInfo.at;
+        const alpha=age<250?0.15:0.45;
+        c.x+=(cx-c.x)*alpha; c.y+=(cy-c.y)*alpha; c.n++;
       }
-    }
-    if(showDebug){
-      const dc=document.getElementById("dbg").getContext("2d");
-      dc.clearRect(0,0,320,180);
-      dc.fillStyle="rgba(255,212,59,.9)";
-      for(const c of cands){dc.beginPath();dc.arc(c.x/100*320,c.y/100*180,3,0,7);dc.fill();}
-      if(pick){dc.strokeStyle="#30df82";dc.lineWidth=2;dc.beginPath();dc.arc(pick.x/100*320,pick.y/100*180,7,0,7);dc.stroke();}
-    }
-    if(pick){
-      trackPts.push({x:pick.x,y:pick.y,t:now});
-      if(trackPts.length>40) trackPts.shift();
-      tracking=true; lastMotionAt=now;
-    }else if(tracking&&now-lastMotionAt>150){
-      tracking=false;
-      const pts=trackPts; trackPts=[];
-      /* 軌跡驗證：點數夠、時間合理、真的有移動、整體不往上飛 */
-      const dur=pts[pts.length-1].t-pts[0].t;
-      const disp=Math.hypot(pts[pts.length-1].x-pts[0].x,
-                            pts[pts.length-1].y-pts[0].y);
-      const ok=pts.length>=2&&dur>=30&&dur<=1200&&
-        disp>=4&&disp/(dur/1000)>=10&&
-        pts[pts.length-1].y>=pts[0].y-1&&
-        /* 軌跡判定（不用標記投捕）：投球是快速直線、終點落在好球帶
-           附近；捕手回傳起點在好球帶附近、終點遠離，方向相反不記錄 */
-        Math.hypot(pts[pts.length-1].x-zoneState.cx,pts[pts.length-1].y-zoneState.cy)<
-          Math.hypot(pts[0].x-zoneState.cx,pts[0].y-zoneState.cy)&&
-        /* 終點在好球帶外也記錄（標紅色壞球），只要求往本壘方向靠近 */
-        releaseGate(pts)&&
-        Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*2.2&&
-        Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*1.8;
-      if(ok&&now-lastRecordAt>1500){
-        const last=pts[pts.length-1];
-        const prev=pts[pts.length-2]||last;
-        const px=last.x+(last.x-prev.x)*0.5;
-        const py=last.y+(last.y-prev.y)*0.5;
-        pitches.push({x:px,y:py});
+      if(now-releaseInfo.at>550&&releaseInfo.centroid&&
+         releaseInfo.centroid.n>=3&&now-lastRecordAt>1500){
+        pitches.push({x:releaseInfo.centroid.x,y:releaseInfo.centroid.y});
         lastRecordAt=now;
         hint.style.display="none";
         renderPitches(true);
         if(navigator.vibrate) navigator.vibrate(60);
+        releaseInfo=null;
       }
     }
   }
