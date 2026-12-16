@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棒球計分板疊加模式（透明背景）</title>
+<!--
+  用法（OBS / 導播軟體瀏覽器來源）：
+  1. 把這個檔案放進你的 baseball-scoreboard repo（例如 overlay.html），推上 GitHub Pages。
+  2. 瀏覽器來源尺寸設 1920x1080，背景保持透明，不要勾「以透明背景以外的方式顯示」。
+  3. 先用 overlay.html?demo=1 預覽版面；已接上你計分板原本的 Firebase 設定與 scoreboard/state 路徑，唯讀訂閱。
+  4. 沒有收到第一筆資料前，畫面完全空白，不會閃預設比分或假名。
+     「兩出局」提示只在出局數真的從非 2 變成 2 時出現一次，重新載入不會播。
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  /* 預覽用：?bg=field 時才有球場色背景，正式疊加不要加 */
+  body.field {
+    background:
+      radial-gradient(ellipse 90% 55% at 50% 115%, #b5854d 0 32%, transparent 33%),
+      linear-gradient(180deg, #7db3e8 0 38%, #3e7d3a 38% 100%);
+  }
+
+  #bug {
+    position: absolute;
+    left: 48px; bottom: 44px;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .45s ease, transform .45s ease;
+    filter: drop-shadow(0 10px 24px rgba(0,0,0,.45));
+  }
+  #bug.show { opacity: 1; transform: none; }
+
+  #players {
+    display: flex; gap: 10px; margin-bottom: 10px;
+  }
+  .player {
+    background: rgba(10, 18, 38, .88);
+    border: 1px solid rgba(255,255,255,.22);
+    border-left: 5px solid #e33b3b;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 27px; font-weight: 700; letter-spacing: .04em;
+    padding: 8px 22px 10px;
+    white-space: nowrap;
+  }
+  .player small { color: #aebadd; font-size: 21px; font-weight: 600; margin-right: 10px; }
+  .player:empty { display: none; }
+
+  #bar {
+    display: flex; align-items: stretch;
+    background: rgba(10, 18, 38, .92);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 18px;
+    overflow: hidden;
+    color: #fff;
+  }
+  .team {
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 24px;
+  }
+  .team + .team { border-left: 1px solid rgba(255,255,255,.16); }
+  .team .name { font-size: 40px; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+  .team .score {
+    font-size: 58px; font-weight: 900; line-height: 1;
+    min-width: 62px; text-align: center;
+    background: rgba(255,255,255,.10);
+    border-radius: 12px; padding: 6px 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .team.batting .name::after {
+    content: "●"; color: #ffc93c; font-size: 20px; margin-left: 12px; vertical-align: 8px;
+  }
+
+  #state {
+    display: flex; align-items: center; gap: 26px;
+    padding: 12px 28px;
+    background: rgba(255,255,255,.07);
+    border-left: 1px solid rgba(255,255,255,.16);
+  }
+  #inning { text-align: center; line-height: 1.05; }
+  #inning .num { font-size: 46px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  #inning .half { font-size: 24px; font-weight: 800; color: #ffc93c; }
+
+  /* 壘包：放大、亮暗對比拉滿，手機上也看得清 */
+  #bases { position: relative; width: 76px; height: 76px; flex: none; }
+  .base {
+    position: absolute; width: 26px; height: 26px;
+    transform: rotate(45deg);
+    border: 3px solid rgba(255,255,255,.85);
+    background: rgba(255,255,255,.08);
+    border-radius: 4px;
+  }
+  .base.on { background: #ffc93c; border-color: #ffe08a; box-shadow: 0 0 14px rgba(255,201,60,.8); }
+  #base2 { left: 25px; top: 0; }
+  #base3 { left: 0; top: 25px; }
+  #base1 { left: 50px; top: 25px; }
+
+  #count { display: grid; gap: 7px; }
+  .row { display: flex; align-items: center; gap: 9px; }
+  .row .label { width: 22px; font-size: 24px; font-weight: 900; color: #dbe4ff; }
+  .dot {
+    width: 19px; height: 19px; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,.75);
+    background: transparent;
+  }
+  .dot.on.b { background: #37c978; border-color: #8fe6b6; }
+  .dot.on.s { background: #ffc93c; border-color: #ffe08a; }
+  .dot.on.o { background: #e33b3b; border-color: #ff9a9a; }
+
+  #twoOut {
+    position: absolute; left: 50%; top: 12%;
+    transform: translate(-50%, -16px) scale(.96);
+    background: rgba(163, 18, 18, .92);
+    color: #fff; font-size: 54px; font-weight: 900; letter-spacing: .14em;
+    padding: 16px 52px; border-radius: 18px;
+    border: 2px solid rgba(255,255,255,.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  #twoOut.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+</style>
+</head>
+<body>
+  <div id="twoOut">兩出局</div>
+  <div id="bug">
+    <div id="players">
+      <div class="player" id="pitcher"></div>
+      <div class="player" id="batter"></div>
+    </div>
+    <div id="bar">
+      <div class="team" id="teamA"><span class="name"></span><span class="score"></span></div>
+      <div class="team" id="teamB"><span class="name"></span><span class="score"></span></div>
+      <div id="state">
+        <div id="inning"><div class="num"></div><div class="half"></div></div>
+        <div id="bases">
+          <div class="base" id="base2"></div>
+          <div class="base" id="base3"></div>
+          <div class="base" id="base1"></div>
+        </div>
+        <div id="count">
+          <div class="row" id="rowB"><span class="label">B</span></div>
+          <div class="row" id="rowS"><span class="label">S</span></div>
+          <div class="row" id="rowO"><span class="label">O</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+/* ===== CONFIG：已接上你計分板原本的 Firebase（公開前端設定）與資料路徑 ===== */
+const CONFIG = {
+  firebase: {
+    apiKey: "AIzaSyDSmrVOB-fkVZ2gGpW1i-T0kTutbt1nkNc",
+    authDomain: "baseball-scoreboard-2e8e1.firebaseapp.com",
+    databaseURL: "https://baseball-scoreboard-2e8e1-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "baseball-scoreboard-2e8e1",
+    storageBucket: "baseball-scoreboard-2e8e1.firebasestorage.app",
+    messagingSenderId: "705407067271",
+    appId: "1:705407067271:web:038af55cf9a2d5ee7fc422"
+  },
+  path: "scoreboard/state",   // 與原計分板相同路徑；本頁唯讀訂閱，絕不寫入
+};
+
+/* 對應原計分板 scoreboard/state 的欄位：
+   team1Name/team2Name、score1/score2、inning、half("top"/"bot")、
+   balls/strikes/outs、bases 為 bitmask（1=一壘、2=二壘、4=三壘）、
+   投手 team1Pitcher、打者 team1Roster[bp2Index]（order name pos）。 */
+function normalize(d) {
+  if (!d || typeof d !== "object") return null;
+  const bases = Number(d.bases) || 0;
+  // RTDB 陣列可能回傳 numeric-key 物件，防禦性轉回陣列
+  const roster = Array.isArray(d.team1Roster)
+    ? d.team1Roster
+    : (d.team1Roster && typeof d.team1Roster === "object"
+        ? Object.keys(d.team1Roster).sort((a, b) => a - b).map(k => d.team1Roster[k])
+        : []);
+  const b = roster[Number(d.bp2Index) || 0];
+  return {
+    teamA:  d.team1Name ?? "",
+    teamB:  d.team2Name ?? "",
+    scoreA: d.score1 ?? 0,
+    scoreB: d.score2 ?? 0,
+    inning: d.inning ?? 1,
+    half:   d.half === "bot" ? "bottom" : "top",
+    balls:  d.balls ?? 0,
+    strikes:d.strikes ?? 0,
+    outs:   d.outs ?? 0,
+    base1:  !!(bases & 1),
+    base2:  !!(bases & 2),
+    base3:  !!(bases & 4),
+    pitcher: d.team1Pitcher ?? "",
+    batter:  b ? [b.order, b.name, b.pos].filter(Boolean).join(" ") : "",
+  };
+}
+
+const $ = id => document.getElementById(id);
+function dots(rowId, total, on, cls) {
+  const row = $(rowId);
+  row.querySelectorAll(".dot").forEach(el => el.remove());
+  for (let i = 0; i < total; i++) {
+    const el = document.createElement("span");
+    el.className = "dot " + cls + (i < on ? " on" : "");
+    row.appendChild(el);
+  }
+}
+
+let prevOuts = null;   // null = 還沒收到第一筆資料，載入時不播任何提示
+let twoOutTimer = null;
+function render(raw) {
+  const d = normalize(raw);
+  if (!d) return;
+  $("teamA").querySelector(".name").textContent = d.teamA;
+  $("teamA").querySelector(".score").textContent = d.scoreA;
+  $("teamB").querySelector(".name").textContent = d.teamB;
+  $("teamB").querySelector(".score").textContent = d.scoreB;
+  const top = ["top", "上", "▲", true].includes(d.half);
+  $("teamA").classList.toggle("batting", !top);
+  $("teamB").classList.toggle("batting", top);
+  $("inning").querySelector(".num").textContent = d.inning;
+  $("inning").querySelector(".half").textContent = top ? "▲ 上" : "▼ 下";
+  $("base1").classList.toggle("on", d.base1);
+  $("base2").classList.toggle("on", d.base2);
+  $("base3").classList.toggle("on", d.base3);
+  dots("rowB", 3, Math.min(d.balls, 3), "b");
+  dots("rowS", 2, Math.min(d.strikes, 2), "s");
+  dots("rowO", 2, Math.min(d.outs, 2), "o");
+  $("pitcher").innerHTML = d.pitcher ? "<small>投手</small>" + escapeHtml(d.pitcher) : "";
+  $("batter").innerHTML  = d.batter  ? "<small>打者</small>" + escapeHtml(d.batter)  : "";
+  $("bug").classList.add("show");
+
+  if (prevOuts !== null && prevOuts !== 2 && d.outs === 2) {
+    $("twoOut").classList.add("show");
+    clearTimeout(twoOutTimer);
+    twoOutTimer = setTimeout(() => $("twoOut").classList.remove("show"), 2600);
+  }
+  prevOuts = d.outs;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+const params = new URLSearchParams(location.search);
+if (params.has("bg")) document.body.classList.add("field");
+
+if (params.has("demo")) {
+  /* 示範模式：模擬一局的進程，方便先看版面與切換效果 */
+  const script = [
+    { team1Name:"復旦高中", team2Name:"中大壢中", score1:8, score2:3, inning:6, half:"bot",
+      balls:1, strikes:1, outs:0, bases:1, team1Pitcher:"陳梓豪", team1Roster:[{order:"6",name:"江尚宥",pos:"1B"}], bp2Index:0 },
+    { team1Name:"復旦高中", team2Name:"中大壢中", score1:8, score2:3, inning:6, half:"bot",
+      balls:2, strikes:2, outs:1, bases:3, team1Pitcher:"陳梓豪", team1Roster:[{order:"6",name:"江尚宥",pos:"1B"}], bp2Index:0 },
+    { team1Name:"復旦高中", team2Name:"中大壢中", score1:8, score2:3, inning:6, half:"bot",
+      balls:0, strikes:0, outs:2, bases:6, team1Pitcher:"陳梓豪", team1Roster:[{order:"7",name:"羅寬麟",pos:"RF"}], bp2Index:0 },
+    { team1Name:"復旦高中", team2Name:"中大壢中", score1:9, score2:3, inning:7, half:"top",
+      balls:0, strikes:0, outs:0, bases:0, team1Pitcher:"陸翊揚", team1Roster:[{order:"1",name:"陸翊揚",pos:"3B"}], bp2Index:0 },
+  ];
+  let i = 0;
+  render(script[0]);
+  setInterval(() => { i = (i + 1) % script.length; render(script[i]); }, 3500);
+} else if (CONFIG.firebase) {
+  /* 正式模式：唯讀訂閱你原本的 Firebase 資料，不會寫入任何東西 */
+  const load = src => new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+  (async () => {
+    await load("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+    await load("https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js");
+    firebase.initializeApp(CONFIG.firebase);
+    firebase.database().ref(CONFIG.path).on("value", snap => render(snap.val()));
+  })();
+}
+/* 沒有 demo、也沒填 Firebase 設定時：保持全透明空白，不閃假資料 */
+</script>
+</body>
+</html>
