@@ -112,6 +112,20 @@ function syncPitches(){
   }));
   pitchRef.set({list,at:Date.now()});
 }
+/* 換打者／換局／球數重置時，sz 端自己清掉落點並同步空清單，
+   否則下一球同步會把上一位打者的落點全部帶回 main */
+let __lastBatterKey=null, __lastCountKey=null;
+try{
+  firebase.database().ref("scoreboard/state").on("value",snap=>{
+    const st=snap.val()||{};
+    const batterKey=(st.inning||1)+"|"+(st.half||"top")+"|"+(st.bp2Index||0);
+    const countKey=(st.balls||0)+"-"+(st.strikes||0);
+    const shouldClear=(__lastBatterKey!==null&&batterKey!==__lastBatterKey)||
+      (__lastCountKey!==null&&countKey==="0-0"&&__lastCountKey!=="0-0");
+    __lastBatterKey=batterKey; __lastCountKey=countKey;
+    if(shouldClear){ pitches=[]; renderPitches(true); }
+  });
+}catch(e){}
 function renderPitches(sync){
   stage.querySelectorAll(".pitch").forEach(n=>n.remove());
   let s=0,b=0;
@@ -191,7 +205,16 @@ const actions={
 };
 document.querySelectorAll("[data-act]").forEach(btn=>{
   let timer=null;
-  const run=()=>{ actions[btn.dataset.act](); /* ===== 自動偵測：畫面差分追蹤移動中的球 =====
+  const run=()=>{ actions[btn.dataset.act](); if(btn.dataset.act==="undo"||btn.dataset.act==="clear") renderPitches(true); renderZone(); renderPitches(); };
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault(); run();
+    timer=setInterval(run,120); /* 長按連續調整 */
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+    btn.addEventListener(ev,()=>{ if(timer)clearInterval(timer); timer=null; syncPitches(); }));
+});
+
+/* ===== 自動偵測：畫面差分追蹤移動中的球 =====
    中外野視角：球由投手往本壘移動、逐漸變大。
    在好球帶周邊區域找移動像素重心，連續追蹤；
    移動停止（進手套）時，以最後穩定位置記錄為該球落點。 */
@@ -249,14 +272,6 @@ function detectLoop(){
 }
 requestAnimationFrame(detectLoop);
 
-renderZone(); renderPitches(); };
-  btn.addEventListener("pointerdown",e=>{
-    e.preventDefault(); run();
-    timer=setInterval(run,120); /* 長按連續調整 */
-  });
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
-    btn.addEventListener(ev,()=>{ if(timer)clearInterval(timer); timer=null; }));
-});
 
 /* 螢幕不休眠 */
 (function(){

@@ -2323,7 +2323,7 @@ init();
   const area=document.getElementById("szArea");
   const zone=document.getElementById("szZone");
   const countEl=document.getElementById("szCount");
-  let pitchList=[], clearedAt=0, lastBatterKey=null, lastCountKey=null;
+  let pitchList=[], lastBatterKey=null, lastCountKey=null;
   function renderSz(){
     area.querySelectorAll(".sz-pitch").forEach(n=>n.remove());
     let s=0,b=0;
@@ -2341,19 +2341,21 @@ init();
     countEl.innerHTML=`<span class="g">好球 ${s}</span> · <span class="r">壞球 ${b}</span>`;
   }
   function clearSz(){
-    pitchList=[]; clearedAt=Date.now(); renderSz();
+    pitchList=[]; renderSz();
+    /* 連 Firebase 一起清，避免 sz 沒開時舊落點留在雲端；
+       sz 端也會自己清清單，下一球不會把舊落點帶回來 */
+    try{ firebase.database().ref("scoreboard/pitchTrack").set({list:[],at:Date.now()}); }catch(e){}
   }
   try{
     if(window.firebase&&firebase.apps.length){
       firebase.database().ref("scoreboard/pitchTrack").on("value",snap=>{
         const v=snap.val();
         if(!v||!Array.isArray(v.list)) { pitchList=[]; renderSz(); return; }
-        if(v.at&&v.at<clearedAt) return; /* 已清除的舊資料不回來 */
         pitchList=v.list; renderSz();
       });
       firebase.database().ref("scoreboard/state").on("value",snap=>{
         const st=snap.val()||{};
-        const batterKey=String(st.bp2Index||0);
+        const batterKey=(st.inning||1)+"|"+(st.half||"top")+"|"+(st.bp2Index||0);
         const countKey=(st.balls||0)+"-"+(st.strikes||0);
         if(lastBatterKey!==null&&batterKey!==lastBatterKey) clearSz();
         else if(lastCountKey!==null&&countKey==="0-0"&&lastCountKey!=="0-0") clearSz();
