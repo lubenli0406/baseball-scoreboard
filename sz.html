@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>好球帶記錄</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100dvh;background:#000;color:#fff;overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif}
+  #wrap{display:flex;height:100dvh}
+  #stage{position:relative;flex:1;overflow:hidden;background:#111}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #zone{position:absolute;border:3px solid #fff;border-radius:4px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);
+    transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+  #zone::before,#zone::after{content:"";position:absolute;background:rgba(255,255,255,.35)}
+  #zone::before{left:33.33%;top:0;width:33.33%;height:100%;
+    border-left:1px solid rgba(255,255,255,.35);border-right:1px solid rgba(255,255,255,.35)}
+  #zone::after{top:33.33%;left:0;height:33.33%;width:100%;
+    border-top:1px solid rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.35)}
+  .pitch{position:absolute;width:26px;height:26px;border-radius:50%;
+    transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+    border:2px solid #fff;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}
+  .pitch.strike{background:rgba(40,200,90,.9)}
+  .pitch.ball{background:rgba(230,50,50,.9)}
+  .pitch.last{width:34px;height:34px;font-size:16px;box-shadow:0 0 0 3px #ffd43b}
+  #hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;
+    background:rgba(0,0,0,.55);padding:6px 14px;border-radius:999px;font-size:14px;
+    font-weight:700;white-space:nowrap;pointer-events:none}
+  #panel{width:132px;flex:none;background:#0a1428;display:flex;flex-direction:column;
+    gap:8px;padding:10px 8px;overflow-y:auto}
+  #panel h3{margin:4px 0 0;font-size:13px;color:#a8bdd8;text-align:center;letter-spacing:.1em}
+  .row{display:flex;gap:6px}
+  button{flex:1;padding:12px 0;font-size:17px;font-weight:900;color:#fff;
+    background:#16294d;border:1px solid rgba(255,255,255,.35);border-radius:10px;cursor:pointer}
+  button:active{background:#24509c}
+  button.wide{width:100%}
+  #count{text-align:center;font-size:15px;font-weight:800;line-height:1.5}
+  #count .g{color:#30df82}#count .r{color:#ff6b6b}
+  #startBtn{background:#1d7a3f}
+  @media (orientation:portrait){
+    #wrap{flex-direction:column}
+    #panel{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center}
+    #panel h3{width:100%}
+    .row{flex:1;min-width:120px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <video id="cam" autoplay playsinline muted></video>
+    <div id="zone"></div>
+    <div id="hint">點畫面記錄球的位置</div>
+  </div>
+  <div id="panel">
+    <button id="startBtn" class="wide">開啟相機</button>
+    <h3>望遠變焦</h3>
+    <div class="row"><button data-act="zoomOut">−</button><button data-act="zoomIn">＋</button></div>
+    <h3>好球帶位置</h3>
+    <div class="row"><button data-act="left">←</button><button data-act="right">→</button></div>
+    <div class="row"><button data-act="up">↑</button><button data-act="down">↓</button></div>
+    <h3>好球帶大小</h3>
+    <div class="row"><button data-act="wMinus">寬−</button><button data-act="wPlus">寬＋</button></div>
+    <div class="row"><button data-act="hMinus">高−</button><button data-act="hPlus">高＋</button></div>
+    <h3>記錄</h3>
+    <div id="count"><span class="g">好球 0</span><br><span class="r">壞球 0</span></div>
+    <div class="row"><button data-act="undo">復原</button><button data-act="clear">清除</button></div>
+  </div>
+</div>
+<script>
+const stage=document.getElementById("stage");
+const video=document.getElementById("cam");
+const zone=document.getElementById("zone");
+const hint=document.getElementById("hint");
+const countEl=document.getElementById("count");
+
+/* 好球帶：中心與大小以 stage 百分比表示，存 localStorage */
+const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
+  JSON.parse(localStorage.getItem("strikeZoneBox")||"{}"));
+let pitches=[];
+let track=null, zoomLevel=1, cssZoom=1;
+
+function renderZone(){
+  zone.style.left=zoneState.cx+"%";
+  zone.style.top=zoneState.cy+"%";
+  zone.style.width=zoneState.w+"%";
+  zone.style.height=zoneState.h+"%";
+  localStorage.setItem("strikeZoneBox",JSON.stringify(zoneState));
+}
+function isStrike(x,y){
+  return Math.abs(x-zoneState.cx)<=zoneState.w/2 &&
+         Math.abs(y-zoneState.cy)<=zoneState.h/2;
+}
+function renderPitches(){
+  stage.querySelectorAll(".pitch").forEach(n=>n.remove());
+  let s=0,b=0;
+  pitches.forEach((p,i)=>{
+    const strike=isStrike(p.x,p.y);
+    strike?s++:b++;
+    const d=document.createElement("div");
+    d.className="pitch "+(strike?"strike":"ball")+(i===pitches.length-1?" last":"");
+    d.style.left=p.x+"%"; d.style.top=p.y+"%";
+    d.textContent=i+1;
+    stage.appendChild(d);
+  });
+  countEl.innerHTML=`<span class="g">好球 ${s}</span><br><span class="r">壞球 ${b}</span>`;
+}
+
+/* 點畫面記錄球位置 */
+stage.addEventListener("pointerdown",e=>{
+  const r=stage.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*100;
+  const y=(e.clientY-r.top)/r.height*100;
+  pitches.push({x,y});
+  hint.style.display="none";
+  renderPitches();
+});
+
+/* 相機 */
+document.getElementById("startBtn").addEventListener("click",async()=>{
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"},
+             width:{ideal:1920},height:{ideal:1080}},
+      audio:false
+    });
+    video.srcObject=stream;
+    track=stream.getVideoTracks()[0];
+    document.getElementById("startBtn").textContent="相機已開啟";
+    hint.textContent="對準本壘板，調整好球帶後點畫面記錄";
+  }catch(err){
+    hint.textContent="相機開啟失敗："+err.name+"（需 HTTPS 並允許相機權限）";
+  }
+});
+
+/* 變焦：優先用相機硬體 zoom，不支援改 CSS 放大 */
+async function applyZoom(delta){
+  if(track){
+    const caps=track.getCapabilities?track.getCapabilities():{};
+    if(caps.zoom){
+      zoomLevel=Math.min(caps.zoom.max,Math.max(caps.zoom.min,zoomLevel+delta));
+      try{ await track.applyConstraints({advanced:[{zoom:zoomLevel}]}); return; }catch(e){}
+    }
+  }
+  cssZoom=Math.min(6,Math.max(1,cssZoom+delta));
+  video.style.transform=`scale(${cssZoom})`;
+}
+
+const STEP=1.2;
+const actions={
+  zoomIn:()=>applyZoom(0.5), zoomOut:()=>applyZoom(-0.5),
+  left:()=>{zoneState.cx-=STEP}, right:()=>{zoneState.cx+=STEP},
+  up:()=>{zoneState.cy-=STEP}, down:()=>{zoneState.cy+=STEP},
+  wPlus:()=>{zoneState.w=Math.min(80,zoneState.w+STEP)},
+  wMinus:()=>{zoneState.w=Math.max(5,zoneState.w-STEP)},
+  hPlus:()=>{zoneState.h=Math.min(95,zoneState.h+STEP)},
+  hMinus:()=>{zoneState.h=Math.max(8,zoneState.h-STEP)},
+  undo:()=>{pitches.pop()},
+  clear:()=>{pitches=[]}
+};
+document.querySelectorAll("[data-act]").forEach(btn=>{
+  let timer=null;
+  const run=()=>{ actions[btn.dataset.act](); renderZone(); renderPitches(); };
+  btn.addEventListener("pointerdown",e=>{
+    e.preventDefault(); run();
+    timer=setInterval(run,120); /* 長按連續調整 */
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+    btn.addEventListener(ev,()=>{ if(timer)clearInterval(timer); timer=null; }));
+});
+
+/* 螢幕不休眠 */
+(function(){
+  async function req(){
+    try{ if("wakeLock" in navigator&&document.visibilityState==="visible")
+      await navigator.wakeLock.request("screen"); }catch(e){}
+  }
+  req(); document.addEventListener("visibilitychange",req);
+})();
+
+renderZone(); renderPitches();
+</script>
+</body>
+</html>
