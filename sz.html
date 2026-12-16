@@ -67,6 +67,8 @@
     <h3>好球帶大小</h3>
     <div class="row"><button data-act="wMinus">寬−</button><button data-act="wPlus">寬＋</button></div>
     <div class="row"><button data-act="hMinus">高−</button><button data-act="hPlus">高＋</button></div>
+    <h3>投手／捕手位置</h3>
+    <div class="row"><button id="markPitcher">標記投手</button><button id="markCatcher">標記捕手</button></div>
     <h3>自動偵測</h3>
     <button id="autoBtn" class="wide">自動偵測：開</button>
     <div class="row"><button data-act="sensMinus">靈敏−</button><button data-act="sensPlus">靈敏＋</button></div>
@@ -86,6 +88,30 @@ const countEl=document.getElementById("count");
 const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
   JSON.parse(localStorage.getItem("strikeZoneBox")||"{}"));
 let pitches=[];
+const anchors=Object.assign({pitcher:{x:50,y:32},catcher:{x:50,y:68}},
+  JSON.parse(localStorage.getItem("szAnchors")||"{}"));
+let marking=null;
+function renderAnchors(){
+  stage.querySelectorAll(".anchor").forEach(n=>n.remove());
+  [["pitcher","投","#ffd43b"],["catcher","捕","#4dabf7"]].forEach(([k,label,color])=>{
+    const d=document.createElement("div");
+    d.className="anchor";
+    d.textContent=label;
+    d.style.cssText=`position:absolute;left:${anchors[k].x}%;top:${anchors[k].y}%;`+
+      `transform:translate(-50%,-50%);z-index:4;pointer-events:none;`+
+      `width:24px;height:24px;border-radius:50%;border:2px dashed ${color};`+
+      `color:${color};font-size:12px;font-weight:900;display:flex;`+
+      `align-items:center;justify-content:center;background:rgba(0,0,0,.35)`;
+    stage.appendChild(d);
+  });
+  localStorage.setItem("szAnchors",JSON.stringify(anchors));
+}
+document.getElementById("markPitcher").addEventListener("click",()=>{
+  marking="pitcher";hint.textContent="點畫面標記投手位置";hint.style.display="";
+});
+document.getElementById("markCatcher").addEventListener("click",()=>{
+  marking="catcher";hint.textContent="點畫面標記捕手位置";hint.style.display="";
+});
 let track=null, zoomLevel=1, cssZoom=1;
 
 function renderZone(){
@@ -155,6 +181,12 @@ stage.addEventListener("pointerdown",e=>{
   const r=stage.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width*100;
   const y=(e.clientY-r.top)/r.height*100;
+  if(marking){
+    anchors[marking]={x,y}; marking=null;
+    renderAnchors();
+    hint.textContent="已標記，球需由投手往捕手方向才記錄";
+    return;
+  }
   pitches.push({x,y});
   hint.style.display="none";
   renderPitches(true);
@@ -216,7 +248,7 @@ const actions={
 };
 document.querySelectorAll("[data-act]").forEach(btn=>{
   let timer=null;
-  const run=()=>{ actions[btn.dataset.act](); if(btn.dataset.act==="undo"||btn.dataset.act==="clear") renderPitches(true); renderZone(); renderPitches(); };
+  const run=()=>{ actions[btn.dataset.act](); if(btn.dataset.act==="undo"||btn.dataset.act==="clear") renderPitches(true); renderZone(); renderAnchors(); renderPitches(); };
   btn.addEventListener("pointerdown",e=>{
     e.preventDefault(); run();
     timer=setInterval(run,120); /* 長按連續調整 */
@@ -343,7 +375,15 @@ function detectLoop(){
                             pts[pts.length-1].y-pts[0].y);
       const ok=pts.length>=2&&dur>=30&&dur<=1200&&
         disp>=4&&disp/(dur/1000)>=10&&
-        pts[pts.length-1].y>=pts[0].y-1;
+        pts[pts.length-1].y>=pts[0].y-1&&
+        /* 方向判定：起點近投手、終點近捕手，且往捕手靠近；
+           捕手回傳給投手方向相反，不記錄 */
+        Math.hypot(pts[0].x-anchors.pitcher.x,pts[0].y-anchors.pitcher.y)<
+          Math.hypot(pts[0].x-anchors.catcher.x,pts[0].y-anchors.catcher.y)+25&&
+        Math.hypot(pts[pts.length-1].x-anchors.catcher.x,pts[pts.length-1].y-anchors.catcher.y)<
+          Math.hypot(pts[0].x-anchors.catcher.x,pts[0].y-anchors.catcher.y)&&
+        (pts[pts.length-1].x-pts[0].x)*(anchors.catcher.x-anchors.pitcher.x)+
+        (pts[pts.length-1].y-pts[0].y)*(anchors.catcher.y-anchors.pitcher.y)>0;
       if(ok&&now-lastRecordAt>1500){
         const last=pts[pts.length-1];
         const prev=pts[pts.length-2]||last;
