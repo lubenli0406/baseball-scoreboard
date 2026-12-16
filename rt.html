@@ -55,11 +55,6 @@
   <div id="stage">
     <video id="cam" autoplay playsinline muted></video>
     <div id="zone"></div>
-    <div id="glove" style="position:absolute;z-index:4;pointer-events:none;
-      width:30px;height:30px;border-radius:50%;border:2px dashed #4dabf7;
-      color:#4dabf7;font-size:12px;font-weight:900;display:none;
-      align-items:center;justify-content:center;background:rgba(0,0,0,.35);
-      transform:translate(-50%,-50%)">套</div>
     <div id="ver" style="position:absolute;right:10px;bottom:8px;z-index:7;
       background:rgba(0,0,0,.55);padding:3px 10px;border-radius:999px;
       font-size:12px;font-weight:700;color:#a8bdd8;pointer-events:none"></div>
@@ -103,7 +98,7 @@
   </div>
 </div>
 <script>
-const VERSION="rt v2026.12.16-2313";
+const VERSION="rt v2026.12.16-2315";
 document.getElementById("ver").textContent=VERSION;
 const stage=document.getElementById("stage");
 const video=document.getElementById("cam");
@@ -115,7 +110,6 @@ const countEl=document.getElementById("count");
 const zoneState=Object.assign({cx:50,cy:50,w:22,h:34},
   JSON.parse(localStorage.getItem("rtStrikeZoneBox")||"{}"));
 let pitches=[];
-let glovePos=null; /* 自動偵測的捕手手套位置（stage 百分比） */
 const crop=Object.assign({x:0,y:0,w:50,h:50},JSON.parse(localStorage.getItem("rtCrop")||"{}"));
 function renderCrop(){
   crop.x=Math.min(100-crop.w,Math.max(0,crop.x));
@@ -312,7 +306,7 @@ const diffCanvas=document.createElement("canvas");
 const DW=320, DH=180; /* rt 畫面中球很小，提高差分解析度 */
 diffCanvas.width=DW; diffCanvas.height=DH;
 const dctx=diffCanvas.getContext("2d",{willReadFrequently:true});
-let prevFrame=null, trackPts=[], lastMotionAt=0, lastRecordAt=0, tracking=false;
+let prevFrame=null, frameHist=[], trackPts=[], lastMotionAt=0, lastRecordAt=0, tracking=false;
 
 function detectLoop(){
   requestAnimationFrame(detectLoop);
@@ -326,48 +320,9 @@ function detectLoop(){
   /* 只取左上角鏡頭內容（裁切範圍可調） */
   dctx.drawImage(video,vw*crop.x/100,vh*crop.y/100,vw*crop.w/100,vh*crop.h/100,0,0,DW,DH);
   const frame=dctx.getImageData(0,0,DW,DH).data;
-  /* 偵測捕手手套：好球帶周邊的深色大區塊，取最接近好球帶中心者，
-     平滑追蹤，顯示「套」標記，作為投球終點參考 */
-  {
-    const gx0=Math.max(0,(zoneState.cx-zoneState.w*1.4)/100*DW);
-    const gx1=Math.min(DW,(zoneState.cx+zoneState.w*1.4)/100*DW);
-    const gy0=Math.max(0,(zoneState.cy-zoneState.h*0.2)/100*DH);
-    const gy1=Math.min(DH,(zoneState.cy+zoneState.h*1.2)/100*DH);
-    const dark=new Uint8Array(DW*DH);
-    for(let y=Math.floor(gy0);y<gy1;y++)for(let x=Math.floor(gx0);x<gx1;x++){
-      const i=(y*DW+x)*4;
-      if((frame[i]+frame[i+1]+frame[i+2])/3<75) dark[y*DW+x]=1;
-    }
-    const seenG=new Uint8Array(DW*DH);
-    let bestG=null;
-    for(let y=Math.floor(gy0);y<gy1;y++)for(let x=Math.floor(gx0);x<gx1;x++){
-      const idx=y*DW+x;
-      if(!dark[idx]||seenG[idx]) continue;
-      let n=0,sx=0,sy=0; const stack=[idx]; seenG[idx]=1;
-      while(stack.length){
-        const cur=stack.pop(),cx0=cur%DW,cy0=(cur/DW)|0;
-        n++;sx+=cx0;sy+=cy0;
-        for(const q of [cur-1,cur+1,cur-DW,cur+DW]){
-          if(q<0||q>=DW*DH||seenG[q]||!dark[q]) continue;
-          if(Math.abs(q%DW-cx0)>1) continue;
-          seenG[q]=1;stack.push(q);
-        }
-      }
-      if(n>=150&&n<=6000){
-        const gx=sx/n/DW*100, gy=sy/n/DH*100;
-        const dist=Math.hypot(gx-zoneState.cx,gy-zoneState.cy);
-        if(!bestG||dist<bestG.dist) bestG={x:gx,y:gy,dist};
-      }
-    }
-    if(bestG){
-      glovePos=glovePos?{x:glovePos.x*0.8+bestG.x*0.2,y:glovePos.y*0.8+bestG.y*0.2}
-                       :{x:bestG.x,y:bestG.y};
-      const gel=document.getElementById("glove");
-      gel.style.display="flex";
-      gel.style.left=glovePos.x+"%"; gel.style.top=glovePos.y+"%";
-    }
-  }
-  if(prevFrame){
+  /* 多幀差分：和 3 幀前比，快速的球被放大、慢速的手套/打者被抑制 */
+  const baseFrame=frameHist.length>=3?frameHist[frameHist.length-3]:prevFrame;
+  if(baseFrame){
     /* ROI：好球帶向外擴大，球進框前就開始追 */
     const x0=Math.max(0,(zoneState.cx-zoneState.w*1.6)/100*DW);
     const x1=Math.min(DW,(zoneState.cx+zoneState.w*1.6)/100*DW);
@@ -382,9 +337,9 @@ function detectLoop(){
     for(let y=Math.floor(y0);y<y1;y++){
       for(let x=Math.floor(x0);x<x1;x++){
         const i=(y*DW+x)*4;
-        const d=Math.abs(frame[i]-prevFrame[i])+
-                Math.abs(frame[i+1]-prevFrame[i+1])+
-                Math.abs(frame[i+2]-prevFrame[i+2]);
+        const d=Math.abs(frame[i]-baseFrame[i])+
+                Math.abs(frame[i+1]-baseFrame[i+1])+
+                Math.abs(frame[i+2]-baseFrame[i+2]);
         const r=frame[i],g=frame[i+1],b=frame[i+2];
         const bright=(r+g+b)/3;
         const sat=Math.max(r,g,b)-Math.min(r,g,b);
@@ -466,10 +421,8 @@ function detectLoop(){
            附近；捕手回傳起點在好球帶附近、終點遠離，方向相反不記錄 */
         Math.hypot(pts[pts.length-1].x-zoneState.cx,pts[pts.length-1].y-zoneState.cy)<
           Math.hypot(pts[0].x-zoneState.cx,pts[0].y-zoneState.cy)&&
-        ((Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*0.9&&
-          Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*0.8)||
-         (glovePos&&Math.hypot(pts[pts.length-1].x-glovePos.x,
-                               pts[pts.length-1].y-glovePos.y)<=18));
+        Math.abs(pts[pts.length-1].x-zoneState.cx)<=zoneState.w*0.9&&
+        Math.abs(pts[pts.length-1].y-zoneState.cy)<=zoneState.h*0.8;
       if(ok&&now-lastRecordAt>1500){
         const last=pts[pts.length-1];
         const prev=pts[pts.length-2]||last;
@@ -484,6 +437,8 @@ function detectLoop(){
     }
   }
   prevFrame=frame;
+  frameHist.push(frame);
+  if(frameHist.length>4) frameHist.shift();
 }
 requestAnimationFrame(detectLoop);
 
