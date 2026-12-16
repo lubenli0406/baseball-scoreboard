@@ -385,5 +385,21 @@ loadLocal();
 render();
 initFirebase();
 </script>
+<script>
+/* 螢幕不休眠 */
+(function(){
+  let wakeLock=null;
+  async function requestWakeLock(){
+    try{
+      if("wakeLock" in navigator && document.visibilityState==="visible"){
+        wakeLock=await navigator.wakeLock.request("screen");
+      }
+    }catch(e){}
+  }
+  requestWakeLock();
+  document.addEventListener("visibilitychange",requestWakeLock);
+  document.addEventListener("pointerdown",requestWakeLock,{passive:true});
+})();
+</script>
 </body>
 </html>

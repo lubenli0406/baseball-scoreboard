@@ -1804,6 +1804,8 @@ let rosterEditorPositionFields=[];
 function closeRosterEditor(){
   const overlay=document.getElementById("rosterEditorOverlay");
   if(overlay) overlay.classList.remove("show");
+  const rotateInput=document.getElementById("posRotateInput");
+  if(rotateInput){ rotateInput.value=""; rotateInput.style.borderColor=""; }
   rosterEditorFields=[];
   rosterEditorPositionFields=[];
 }
@@ -2009,6 +2011,11 @@ function renderAll(){
   renderBPBoxes();
 }
 
+function switchHalfInning(){
+  state.balls=0; state.strikes=0; state.outs=0; state.bases=0;
+  if(state.half==="bot"){ state.half="top"; state.inning=(state.inning||1)+1; }
+  else state.half="bot";
+}
 function resetGameState(){
   state.score1=0; state.score2=0;
   state.inning=1; state.half="top";
@@ -2049,7 +2056,9 @@ function bindEvents(){
     const digits=posRotateInput.value.replace(/\D/g,"").split("");
     const map={"1":"P","2":"C","3":"1B","4":"2B","5":"3B","6":"SS","7":"LF","8":"CF","9":"RF"};
     const cycle=digits.map(d=>map[d]).filter(Boolean);
-    if(cycle.length<2||new Set(cycle).size!==cycle.length){
+    const counts={};
+    rosterEditorPositionFields.forEach(select=>{ counts[select.value]=(counts[select.value]||0)+1; });
+    if(cycle.length!==digits.length||cycle.length<2||new Set(cycle).size!==cycle.length||cycle.some(pos=>counts[pos]!==1)){
       posRotateInput.style.borderColor="#ff6b6b"; return;
     }
     posRotateInput.style.borderColor="";
@@ -2125,7 +2134,7 @@ function bindEvents(){
   document.getElementById("ballsArea").addEventListener("click",()=>{ state.balls=(state.balls<3)?state.balls+1:0; saveState(); renderAll(); });
   document.getElementById("strikesArea").addEventListener("click",()=>{ state.strikes=(state.strikes<2)?state.strikes+1:0; saveState(); renderAll(); });
   document.getElementById("outsArea").addEventListener("click",()=>{
-    state.outs=(state.outs<2)?state.outs+1:0;
+    if(state.outs<2){state.outs+=1;}else{switchHalfInning();}
     state.balls=0;
     state.strikes=0;
     saveState();
@@ -2184,6 +2193,22 @@ function init(){
   bindDoubleTapFullscreen();
 }
 init();
+</script>
+<script>
+/* 螢幕不休眠 */
+(function(){
+  let wakeLock=null;
+  async function requestWakeLock(){
+    try{
+      if("wakeLock" in navigator && document.visibilityState==="visible"){
+        wakeLock=await navigator.wakeLock.request("screen");
+      }
+    }catch(e){}
+  }
+  requestWakeLock();
+  document.addEventListener("visibilitychange",requestWakeLock);
+  document.addEventListener("pointerdown",requestWakeLock,{passive:true});
+})();
 </script>
 </body>
 </html>
