@@ -968,6 +968,12 @@ const APP_META = {
 
   .flash-btn.sz-reset{ background:linear-gradient(180deg,#334155,#1e293b) !important;
     color:#e2e8f0 !important; font-size:3.2vh !important; }
+
+  .inning-col{ display:flex; flex-direction:column; align-items:center; gap:1vh; }
+  .sz-reset-btn{ background:linear-gradient(180deg,#334155,#1e293b); color:#e2e8f0;
+    border:1px solid rgba(255,255,255,.25); border-radius:1.2vh; padding:0.8vh 3vh;
+    font-size:3.2vh; font-weight:800; cursor:pointer; }
+  .sz-reset-btn:active{ transform:scale(.96); }
 </style>
 </head>
 
@@ -1056,9 +1062,12 @@ const APP_META = {
       <div class="main-spacer" aria-hidden="true"></div>
       <div class="bottom-row">
         <div class="center-block">
-          <div id="inningBox" class="inning-box">
-            <div id="inningNumber" class="inning-number">1</div>
-            <div id="halfIndicator" class="half-indicator top">▲</div>
+          <div class="inning-col">
+            <div id="inningBox" class="inning-box">
+              <div id="inningNumber" class="inning-number">1</div>
+              <div id="halfIndicator" class="half-indicator top">▲</div>
+            </div>
+            <button class="sz-reset-btn" id="szResetBtn" type="button">重置</button>
           </div>
 
           <div class="bases-wrapper">
@@ -1102,7 +1111,6 @@ const APP_META = {
           <div class="flash-btns">
             <button class="flash-btn walk" data-flash="walk">保送</button>
             <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
-            <button class="flash-btn sz-reset" id="szResetBtn" type="button">好球帶重置</button>
           </div>
         </div>
         </div>
@@ -2184,7 +2192,7 @@ function bindEvents(){
       }
     }catch(e){}
     szResetBtn.textContent="已重置";
-    setTimeout(()=>{szResetBtn.textContent="好球帶重置";},1200);
+    setTimeout(()=>{szResetBtn.textContent="重置";},1200);
   });
   document.querySelectorAll(".flash-btn[data-flash]").forEach(btn=>{
     btn.addEventListener("click",()=>{
