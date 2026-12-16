@@ -1973,8 +1973,9 @@ function renderAll(){
   if(outsAreaEl) outsAreaEl.classList.toggle("out-two", state.outs===2);
 
   /* ✅ B/S/O 變動字幕 */
+  const __suppressFlash = state.suppressFlashAt && (Date.now()-state.suppressFlashAt<5000);
   if(state.balls !== __lastBalls){
-    if(state.balls >= 1 && state.balls > __lastBalls){
+    if(!__suppressFlash && state.balls >= 1 && state.balls > __lastBalls){
       const mapB = {1:"一壞球", 2:"兩壞球", 3:"三壞球"};
       const line1 = mapB[state.balls] || `${state.balls} 壞球`;
       showFlash(`${line1}\nBALL`, "flash-ball", 950);
@@ -1982,7 +1983,7 @@ function renderAll(){
     __lastBalls = state.balls;
   }
   if(state.strikes !== __lastStrikes){
-    if(state.strikes >= 1 && state.strikes > __lastStrikes){
+    if(!__suppressFlash && state.strikes >= 1 && state.strikes > __lastStrikes){
       if(state.strikes === 1){
         showFlash("一好球", "flash-strike", 900);
       }else if(state.strikes === 2){
@@ -1994,9 +1995,9 @@ function renderAll(){
     __lastStrikes = state.strikes;
   }
   if(state.outs !== __lastOuts){
-    if(state.outs === 1 && state.outs > __lastOuts){
+    if(!__suppressFlash && state.outs === 1 && state.outs > __lastOuts){
       showFlash("一出局", "flash-out", 1100);
-    }else if(state.outs === 2 && state.outs > __lastOuts){
+    }else if(!__suppressFlash && state.outs === 2 && state.outs > __lastOuts){
       showFlash("兩出局", "flash-out", 1800);
     }else if(__lastOuts === 2 && state.outs === 0 &&
              (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){

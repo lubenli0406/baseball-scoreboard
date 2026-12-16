@@ -2158,6 +2158,7 @@ function bindEvents(){
          state.half===state.preSwitch.postHalf &&
          (state.inning||1)===state.preSwitch.postInning){
         const s=state.preSwitch; state.preSwitch=null;
+        state.suppressFlashAt=Date.now(); /* 復原時 index 不要重播 B/S/O 動畫 */
         state.balls=s.balls; state.strikes=s.strikes; state.outs=s.outs;
         state.bases=s.bases; state.half=s.half; state.inning=s.inning;
         saveState(); renderAll(); return;
