@@ -907,6 +907,13 @@ const APP_META = {
   .light.on-ball{ background:#22c55e; } .light.on-strike{ background:#facc15; } .light.on-out{ background:#ef4444; }
   .inning-number{ font-size:8.5vh !important; }
   #gameTimer{ font-size:6.4vh !important; }
+  .osb-count{
+    font-size:7.5vh; font-weight:900; line-height:1; min-width:5.5vh;
+    text-align:center; font-variant-numeric:tabular-nums;
+  }
+  #ballsArea .osb-count{ color:#4ade80; }
+  #strikesArea .osb-count{ color:#fde047; }
+  #outsArea .osb-count{ color:#f87171; }
   /* 直向遮罩關閉鈕 */
   .orientation-close{
     margin-top:2.4vh; padding:1.4vh 5vw; border-radius:999px;
@@ -1026,19 +1033,19 @@ const APP_META = {
           <div id="ballsArea" class="osb-unit">
             <button class="bso-btn" data-field="balls" data-delta="-1" aria-label="B 減">−</button>
             <div class="osb-letter">B</div>
-            <div id="ballsLights" class="osb-lights"></div>
+            <div id="ballsLights" class="osb-count">0</div>
             <button class="bso-btn" data-field="balls" data-delta="1" aria-label="B 加">+</button>
           </div>
           <div id="strikesArea" class="osb-unit">
             <button class="bso-btn" data-field="strikes" data-delta="-1" aria-label="S 減">−</button>
             <div class="osb-letter">S</div>
-            <div id="strikesLights" class="osb-lights"></div>
+            <div id="strikesLights" class="osb-count">0</div>
             <button class="bso-btn" data-field="strikes" data-delta="1" aria-label="S 加">+</button>
           </div>
           <div id="outsArea" class="osb-unit">
             <button class="bso-btn" data-field="outs" data-delta="-1" aria-label="O 減">−</button>
             <div class="osb-letter">O</div>
-            <div id="outsLights" class="osb-lights"></div>
+            <div id="outsLights" class="osb-count">0</div>
             <button class="bso-btn" data-field="outs" data-delta="1" aria-label="O 加">+</button>
           </div>
         </div>
@@ -1843,9 +1850,10 @@ function renderAll(){
   document.getElementById("base2").classList.toggle("on",!!(state.bases&2));
   document.getElementById("base3").classList.toggle("on",!!(state.bases&4));
 
-  renderLights(document.getElementById("ballsLights"),state.balls,3,"b");
-  renderLights(document.getElementById("strikesLights"),state.strikes,2,"s");
-  renderLights(document.getElementById("outsLights"),state.outs,2,"o");
+  /* operate.html：B/S/O 數字顯示 */
+  document.getElementById("ballsLights").textContent=state.balls;
+  document.getElementById("strikesLights").textContent=state.strikes;
+  document.getElementById("outsLights").textContent=state.outs;
 
   /* ✅ 兩出局：O 燈轉播閃爍（class 掛在 outsArea） */
   const outsAreaEl = document.getElementById("outsArea");
@@ -1986,6 +1994,10 @@ function bindEvents(){
       e.stopPropagation();
       const field=btn.dataset.field;
       const delta=Number(btn.dataset.delta)||0;
+      if(field==="outs" && delta>0 && state.outs>=2){
+        state.outs=0; state.balls=0; state.strikes=0;
+        saveState(); renderAll(); return;
+      }
       const next=Math.min(BSO_MAX[field], Math.max(0, (state[field]||0)+delta));
       if(next===state[field]) return;
       state[field]=next;

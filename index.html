@@ -889,6 +889,38 @@ const APP_META = {
   }
   .overlay .overlay-header{ display:flex !important; }
   .overlay .overlay-close{ display:block !important; }
+
+  /* ===== index.html 緊湊版：縮減空白、重要資訊放大 ===== */
+  .bar{ padding:2px 0.5vw !important; gap:0.15vh !important; }
+  .main-panel{ grid-template-rows:1.55fr 0fr 1.3fr 0fr 0.8fr !important; }
+  .main-spacer{ min-height:0 !important; height:0 !important; }
+  .top-row{ gap:1vw !important; }
+  .team1-block,.team2-block{ padding:0.4vh 0.6vw !important; column-gap:0.8vw !important; }
+  .team-name{ font-size:10.5vh !important; }
+  .score-box{ padding:0.4vh 0.8vh !important; }
+  .score-number{ font-size:clamp(11vh,15vw,20vh) !important; }
+  .bottom-row{ gap:0.8vw !important; }
+  .center-block{ gap:0.8vw !important; }
+  .inning-box{ padding:0.4vh 1.6vh !important; gap:1vw !important; }
+  .inning-number{ font-size:9vh !important; line-height:1; }
+  .half-indicator{ width:8.5vh !important; height:8.5vh !important; font-size:6vh !important; }
+  .bases-wrapper{ width:21vh !important; height:17vh !important; }
+  .base{ width:7.4vh !important; height:7.4vh !important; }
+  .game-box{ padding:0.3vh 1.4vh !important; }
+  #gameTimer{ font-size:6.8vh !important; }
+  .game-title-box{ padding:0.3vh 2vh !important; }
+  .game-title-text{ font-size:4.2vh !important; }
+  .osb-block{ gap:0.8vw !important; }
+  .osb-unit{ padding:0.5vh 1.2vh !important; gap:0.5vw !important; }
+  .osb-letter{ font-size:6.4vh !important; }
+  .osb-lights{ gap:0.5vw !important; }
+  .light{ width:4.8vh !important; height:4.8vh !important; background:#46586f; border:0.45vh solid #c7d5e8; }
+  .light.on-ball{ background:#22c55e; } .light.on-strike{ background:#facc15; } .light.on-out{ background:#ef4444; }
+  .bp-row{ padding:0 0.8vw !important; gap:1vw !important; }
+  .bp-box{ min-height:10vh !important; padding:0.4vh 0.8vw !important; }
+  .bp-label{ font-size:2.8vh !important; }
+  .bp-name{ font-size:7vh !important; }
+  .roster-toggle{ bottom:1vh !important; font-size:1.6vh !important; padding:0.4vh 0.8vw !important; }
 </style>
 </head>
 
@@ -1816,7 +1848,7 @@ function renderAll(){
 
   /* ✅ B/S/O 變動字幕 */
   if(state.balls !== __lastBalls){
-    if(state.balls >= 1){
+    if(state.balls >= 1 && state.balls > __lastBalls){
       const mapB = {1:"一壞球", 2:"兩壞球", 3:"三壞球"};
       const line1 = mapB[state.balls] || `${state.balls} 壞球`;
       showFlash(`${line1}\nBALL`, "flash-ball", 950);
@@ -1824,7 +1856,7 @@ function renderAll(){
     __lastBalls = state.balls;
   }
   if(state.strikes !== __lastStrikes){
-    if(state.strikes >= 1){
+    if(state.strikes >= 1 && state.strikes > __lastStrikes){
       if(state.strikes === 1){
         showFlash("一好球", "flash-strike", 900);
       }else if(state.strikes === 2){
@@ -1836,9 +1868,9 @@ function renderAll(){
     __lastStrikes = state.strikes;
   }
   if(state.outs !== __lastOuts){
-    if(state.outs === 1){
+    if(state.outs === 1 && state.outs > __lastOuts){
       showFlash("一出局", "flash-out", 1100);
-    }else if(state.outs === 2){
+    }else if(state.outs === 2 && state.outs > __lastOuts){
       showFlash("兩出局\nOUT", "flash-out", 1800);
     }
     __lastOuts = state.outs;
