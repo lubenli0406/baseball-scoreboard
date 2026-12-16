@@ -107,10 +107,10 @@ function renderAnchors(){
   localStorage.setItem("szAnchors",JSON.stringify(anchors));
 }
 document.getElementById("markPitcher").addEventListener("click",()=>{
-  marking="pitcher";hint.textContent="點畫面標記投手位置";hint.style.display="";
+  marking="pitcher";renderAnchors();hint.textContent="點畫面標記投手位置";hint.style.display="";
 });
 document.getElementById("markCatcher").addEventListener("click",()=>{
-  marking="catcher";hint.textContent="點畫面標記捕手位置";hint.style.display="";
+  marking="catcher";renderAnchors();hint.textContent="點畫面標記捕手位置";hint.style.display="";
 });
 let track=null, zoomLevel=1, cssZoom=1;
 
@@ -411,7 +411,7 @@ requestAnimationFrame(detectLoop);
   req(); document.addEventListener("visibilitychange",req);
 })();
 
-renderZone(); renderPitches();
+renderZone(); renderAnchors(); renderPitches();
 </script>
 </body>
 </html>
