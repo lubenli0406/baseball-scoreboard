@@ -9,6 +9,8 @@
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
 video{width:100%;height:100%;object-fit:contain;background:#000}
 video.mirror{transform:scaleX(-1)}
+video.ar43{width:min(100vw,133.333vh);height:min(75vw,100vh);object-fit:fill}
+video.ar169{width:min(100vw,177.778vh);height:min(56.25vw,100vh);object-fit:fill}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;flex-wrap:wrap;gap:8px;align-items:center;transition:opacity .3s}
 #bar.hide{opacity:0;pointer-events:none}
 button,select{background:#1c1c1e;color:#fff;border:1px solid #444;border-radius:10px;padding:10px 14px;font-size:15px}
@@ -21,10 +23,11 @@ select{max-width:46vw}
 </head>
 <body>
 <div id="stage"><video id="v" autoplay playsinline muted></video></div>
-<div id="msg">接上 Type-C 影像擷取卡與 DV 的 HDMI 後，點「開啟擷取卡」<br>（需 HTTPS 或 localhost，瀏覽器會要求相機權限）</div>
+<div id="msg">接上 Type-C 影像擷取卡與 DV 的 HDMI 後，點「開啟擷取卡」<br>第一次開啟可能先顯示手機鏡頭，允許權限後再從裝置選單選擷取卡<br>（需 HTTPS 或 localhost，瀏覽器會要求相機權限）</div>
 <div id="bar">
   <button id="start">開啟擷取卡</button>
   <select id="dev" title="影像裝置"></select>
+  <select id="adev" title="音訊裝置"></select>
   <select id="res" title="解析度">
     <option value="1920x1080">1920×1080</option>
     <option value="1280x720" selected>1280×720</option>
@@ -32,6 +35,7 @@ select{max-width:46vw}
     <option value="640x480">640×480</option>
   </select>
   <button id="audio">音訊：關</button>
+  <button id="aspect">比例：原始</button>
   <button id="mirror">鏡像</button>
   <button id="shot">截圖</button>
   <button id="rec" class="rec">錄影</button>
@@ -39,33 +43,57 @@ select{max-width:46vw}
   <div id="info"></div>
 </div>
 <script>
+const VERSION='dv v2026.12.18-2215';
 const v=document.getElementById('v'),msg=document.getElementById('msg'),info=document.getElementById('info'),
-devSel=document.getElementById('dev'),resSel=document.getElementById('res');
-let stream=null,audioOn=false,recorder=null,chunks=[],wakeLock=null,hideTimer=null;
+devSel=document.getElementById('dev'),adevSel=document.getElementById('adev'),resSel=document.getElementById('res');
+let stream=null,audioOn=false,recorder=null,chunks=[],wakeLock=null,hideTimer=null,devices=[],aspectMode=0;
 
-function log(s){info.textContent=s}
+function log(s){info.textContent=s+'\n'+VERSION}
+function fillSelect(sel,list,autoText,savedKey){
+  const cur=sel.value;
+  sel.innerHTML='';
+  const auto=document.createElement('option');
+  auto.value='';auto.textContent=autoText;sel.appendChild(auto);
+  list.forEach((d,i)=>{
+    const o=document.createElement('option');
+    o.value=d.deviceId;o.textContent=d.label||('裝置 '+(i+1)+'（開啟後顯示名稱）');
+    sel.appendChild(o);
+  });
+  // 優先序：目前已選 > 上次手動選過並記住的裝置 > 自動。
+  // 第一次開啟前瀏覽器不給裝置名稱，這時不亂選第一個，避免直接開到手機鏡頭還以為是擷取卡。
+  const saved=localStorage.getItem(savedKey)||'';
+  if(cur&&list.some(d=>d.deviceId===cur))sel.value=cur;
+  else if(saved&&list.some(d=>d.deviceId===saved))sel.value=saved;
+  else sel.value='';
+}
 async function listDevices(){
   try{
-    const ds=await navigator.mediaDevices.enumerateDevices();
-    const cams=ds.filter(d=>d.kind==='videoinput');
-    const cur=devSel.value;
-    devSel.innerHTML='';
-    cams.forEach((d,i)=>{
-      const o=document.createElement('option');
-      o.value=d.deviceId;o.textContent=d.label||('影像裝置 '+(i+1));
-      devSel.appendChild(o);
-    });
-    if(cur&&cams.some(d=>d.deviceId===cur))devSel.value=cur;
-    return cams;
+    devices=await navigator.mediaDevices.enumerateDevices();
+    fillSelect(devSel,devices.filter(d=>d.kind==='videoinput'),'影像：自動','dvVideoId');
+    fillSelect(adevSel,devices.filter(d=>d.kind==='audioinput'),'音訊：自動配對擷取卡','dvAudioId');
+    return devices;
   }catch(e){log('列舉裝置失敗：'+e.message);return[]}
 }
-async function start(){
+function pairedAudioDevice(videoDeviceId){
+  const audios=devices.filter(d=>d.kind==='audioinput'&&d.deviceId);
+  const video=devices.find(d=>d.kind==='videoinput'&&d.deviceId===videoDeviceId);
+  // 同一張擷取卡的影像與 HDMI 音訊通常同 groupId；找不到再用名稱猜 USB/Capture/HDMI。
+  return audios.find(d=>video&&d.groupId&&d.groupId===video.groupId)
+      || audios.find(d=>/usb|capture|hdmi|擷取/i.test(d.label||''))
+      || null;
+}
+async function start(autoPaired){
   stopStream();
   const[w,h]=resSel.value.split('x').map(Number);
   const video={width:{ideal:w},height:{ideal:h},frameRate:{ideal:60}};
   if(devSel.value)video.deviceId={exact:devSel.value};
+  let audio=false;
+  if(audioOn){
+    audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    if(adevSel.value)audio.deviceId={exact:adevSel.value};
+  }
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video,audio:audioOn?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false});
+    stream=await navigator.mediaDevices.getUserMedia({video,audio});
   }catch(e){
     // 指定裝置/解析度失敗時退回最寬鬆條件再試一次
     try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:audioOn});}
@@ -74,11 +102,22 @@ async function start(){
   v.srcObject=stream;v.muted=!audioOn;
   msg.style.display='none';
   await listDevices();
-  const t=stream.getVideoTracks()[0];
+  const t=stream.getVideoTracks()[0],at=stream.getAudioTracks()[0];
   if(t){
-    devSel.value=t.getSettings().deviceId||devSel.value;
     const s=t.getSettings();
-    log('裝置：'+(t.label||'(無名稱)')+'\n實際解析度：'+s.width+'×'+s.height+' @ '+(s.frameRate||'?')+'fps');
+    if(s.deviceId)devSel.value=s.deviceId;
+    // 音訊開著但還沒指定裝置時，自動換成與影像同張擷取卡的 HDMI 音訊，避免錄到手機麥克風。
+    if(audioOn&&!autoPaired&&!adevSel.value){
+      const paired=pairedAudioDevice(s.deviceId);
+      const currentAudioId=at&&at.getSettings?at.getSettings().deviceId:'';
+      if(paired&&paired.deviceId!==currentAudioId){
+        adevSel.value=paired.deviceId;
+        return start(true);
+      }
+    }
+    if(at&&at.getSettings&&at.getSettings().deviceId)adevSel.value=at.getSettings().deviceId;
+    log('影像：'+(t.label||'(無名稱)')+'\n實際解析度：'+s.width+'×'+s.height+' @ '+(s.frameRate||'?')+'fps'
+      +(audioOn?'\n音訊：'+((at&&at.label)||'(無名稱)'):''));
     t.onended=()=>{msg.style.display='flex';msg.textContent='訊號中斷（擷取卡被拔除或 DV 關機）'};
   }
   keepAwake();
@@ -87,11 +126,26 @@ function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=
 async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stream)keepAwake()});
 
-document.getElementById('start').onclick=start;
-devSel.onchange=start;
-resSel.onchange=()=>{if(stream)start()};
+document.getElementById('start').onclick=()=>start(false);
+devSel.onchange=()=>{
+  // 只記住使用者手動選的裝置，下次開啟直接用擷取卡，不必再選一次。
+  if(devSel.value)localStorage.setItem('dvVideoId',devSel.value);else localStorage.removeItem('dvVideoId');
+  start(false);
+};
+adevSel.onchange=()=>{
+  if(adevSel.value)localStorage.setItem('dvAudioId',adevSel.value);else localStorage.removeItem('dvAudioId');
+  if(stream&&audioOn)start(false);
+};
+resSel.onchange=()=>{if(stream)start(false)};
 const audioBtn=document.getElementById('audio');
-audioBtn.onclick=()=>{audioOn=!audioOn;audioBtn.textContent='音訊：'+(audioOn?'開':'關');audioBtn.classList.toggle('on',audioOn);if(stream)start()};
+audioBtn.onclick=()=>{audioOn=!audioOn;audioBtn.textContent='音訊：'+(audioOn?'開':'關');audioBtn.classList.toggle('on',audioOn);if(stream)start(false)};
+const aspectBtn=document.getElementById('aspect');
+aspectBtn.onclick=()=>{
+  aspectMode=(aspectMode+1)%3;
+  v.classList.toggle('ar43',aspectMode===1);
+  v.classList.toggle('ar169',aspectMode===2);
+  aspectBtn.textContent='比例：'+['原始','4:3','16:9'][aspectMode];
+};
 const mirrorBtn=document.getElementById('mirror');
 mirrorBtn.onclick=()=>{v.classList.toggle('mirror');mirrorBtn.classList.toggle('on')};
 document.getElementById('full').onclick=()=>{
@@ -100,8 +154,11 @@ document.getElementById('full').onclick=()=>{
 };
 document.getElementById('shot').onclick=()=>{
   if(!v.videoWidth){log('尚無畫面');return}
-  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
-  c.getContext('2d').drawImage(v,0,0);
+  const c=document.createElement('canvas');
+  if(aspectMode===1){c.width=1280;c.height=960}
+  else if(aspectMode===2){c.width=1920;c.height=1080}
+  else{c.width=v.videoWidth;c.height=v.videoHeight}
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
   c.toBlob(b=>download(URL.createObjectURL(b),'dv-'+stamp()+'.png'),'image/png');
 };
 const recBtn=document.getElementById('rec');
@@ -132,6 +189,7 @@ document.getElementById('stage').onclick=()=>{
 if(navigator.mediaDevices){
   navigator.mediaDevices.ondevicechange=listDevices;
   listDevices();
+  log('尚未開啟');
 }else{
   msg.innerHTML='此瀏覽器不支援 getUserMedia<br>請用 Android Chrome，並以 HTTPS 開啟本頁';
 }
