@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DV HDMI 擷取預覽</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+video.mirror{transform:scaleX(-1)}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;flex-wrap:wrap;gap:8px;align-items:center;transition:opacity .3s}
+#bar.hide{opacity:0;pointer-events:none}
+button,select{background:#1c1c1e;color:#fff;border:1px solid #444;border-radius:10px;padding:10px 14px;font-size:15px}
+button:active{background:#333}button.on{background:#0a84ff;border-color:#0a84ff}
+button.rec.on{background:#ff453a;border-color:#ff453a}
+select{max-width:46vw}
+#info{width:100%;font-size:13px;color:#ccc;white-space:pre-wrap;word-break:break-all}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:17px;line-height:1.7;color:#ddd;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage"><video id="v" autoplay playsinline muted></video></div>
+<div id="msg">接上 Type-C 影像擷取卡與 DV 的 HDMI 後，點「開啟擷取卡」<br>（需 HTTPS 或 localhost，瀏覽器會要求相機權限）</div>
+<div id="bar">
+  <button id="start">開啟擷取卡</button>
+  <select id="dev" title="影像裝置"></select>
+  <select id="res" title="解析度">
+    <option value="1920x1080">1920×1080</option>
+    <option value="1280x720" selected>1280×720</option>
+    <option value="720x480">720×480 (DV)</option>
+    <option value="640x480">640×480</option>
+  </select>
+  <button id="audio">音訊：關</button>
+  <button id="mirror">鏡像</button>
+  <button id="shot">截圖</button>
+  <button id="rec" class="rec">錄影</button>
+  <button id="full">全螢幕</button>
+  <div id="info"></div>
+</div>
+<script>
+const v=document.getElementById('v'),msg=document.getElementById('msg'),info=document.getElementById('info'),
+devSel=document.getElementById('dev'),resSel=document.getElementById('res');
+let stream=null,audioOn=false,recorder=null,chunks=[],wakeLock=null,hideTimer=null;
+
+function log(s){info.textContent=s}
+async function listDevices(){
+  try{
+    const ds=await navigator.mediaDevices.enumerateDevices();
+    const cams=ds.filter(d=>d.kind==='videoinput');
+    const cur=devSel.value;
+    devSel.innerHTML='';
+    cams.forEach((d,i)=>{
+      const o=document.createElement('option');
+      o.value=d.deviceId;o.textContent=d.label||('影像裝置 '+(i+1));
+      devSel.appendChild(o);
+    });
+    if(cur&&cams.some(d=>d.deviceId===cur))devSel.value=cur;
+    return cams;
+  }catch(e){log('列舉裝置失敗：'+e.message);return[]}
+}
+async function start(){
+  stopStream();
+  const[w,h]=resSel.value.split('x').map(Number);
+  const video={width:{ideal:w},height:{ideal:h},frameRate:{ideal:60}};
+  if(devSel.value)video.deviceId={exact:devSel.value};
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video,audio:audioOn?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false});
+  }catch(e){
+    // 指定裝置/解析度失敗時退回最寬鬆條件再試一次
+    try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:audioOn});}
+    catch(e2){msg.style.display='flex';msg.innerHTML='開啟失敗：'+e2.name+'<br>'+e2.message+'<br>請確認：擷取卡已接上、DV 已開機輸出 HDMI、已允許相機權限、頁面是 HTTPS';log('');return}
+  }
+  v.srcObject=stream;v.muted=!audioOn;
+  msg.style.display='none';
+  await listDevices();
+  const t=stream.getVideoTracks()[0];
+  if(t){
+    devSel.value=t.getSettings().deviceId||devSel.value;
+    const s=t.getSettings();
+    log('裝置：'+(t.label||'(無名稱)')+'\n實際解析度：'+s.width+'×'+s.height+' @ '+(s.frameRate||'?')+'fps');
+    t.onended=()=>{msg.style.display='flex';msg.textContent='訊號中斷（擷取卡被拔除或 DV 關機）'};
+  }
+  keepAwake();
+}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stream)keepAwake()});
+
+document.getElementById('start').onclick=start;
+devSel.onchange=start;
+resSel.onchange=()=>{if(stream)start()};
+const audioBtn=document.getElementById('audio');
+audioBtn.onclick=()=>{audioOn=!audioOn;audioBtn.textContent='音訊：'+(audioOn?'開':'關');audioBtn.classList.toggle('on',audioOn);if(stream)start()};
+const mirrorBtn=document.getElementById('mirror');
+mirrorBtn.onclick=()=>{v.classList.toggle('mirror');mirrorBtn.classList.toggle('on')};
+document.getElementById('full').onclick=()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>{});
+};
+document.getElementById('shot').onclick=()=>{
+  if(!v.videoWidth){log('尚無畫面');return}
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>download(URL.createObjectURL(b),'dv-'+stamp()+'.png'),'image/png');
+};
+const recBtn=document.getElementById('rec');
+recBtn.onclick=()=>{
+  if(recorder&&recorder.state==='recording'){recorder.stop();return}
+  if(!stream){log('請先開啟擷取卡');return}
+  chunks=[];
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+  try{recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:12000000}:undefined)}
+  catch(e){log('此瀏覽器不支援錄影：'+e.message);return}
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+    recBtn.textContent='錄影';recBtn.classList.remove('on');
+    const type=recorder.mimeType||'video/webm';
+    download(URL.createObjectURL(new Blob(chunks,{type})),'dv-'+stamp()+(type.includes('mp4')?'.mp4':'.webm'));
+  };
+  recorder.start(1000);recBtn.textContent='停止錄影';recBtn.classList.add('on');
+};
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+// 點畫面切換控制列顯示/隱藏
+const bar=document.getElementById('bar');
+document.getElementById('stage').onclick=()=>{
+  bar.classList.toggle('hide');
+  clearTimeout(hideTimer);
+  if(!bar.classList.contains('hide'))hideTimer=setTimeout(()=>bar.classList.add('hide'),4000);
+};
+if(navigator.mediaDevices){
+  navigator.mediaDevices.ondevicechange=listDevices;
+  listDevices();
+}else{
+  msg.innerHTML='此瀏覽器不支援 getUserMedia<br>請用 Android Chrome，並以 HTTPS 開啟本頁';
+}
+</script>
+</body>
+</html>
