@@ -1043,6 +1043,13 @@ const APP_META = {
 .base{transform:rotate(45deg);border-radius:3px}
 .base.on,.base.active{background:linear-gradient(180deg,#ffe14d,#f5b800)}
 #szPanel{width:26vw}
+
+/* mainnew v2: pitcher first, batter second, left aligned, no batter arrows */
+.bp-box.mode-pitcher{order:-2}
+.bp-box.mode-batter{order:-1}
+.bp-main{align-items:flex-start;text-align:left}
+.bp-name,.bp-label{text-align:left}
+#bp2ArrowUp,#bp2ArrowDown{display:none !important}
 </style>
 </head>
 
@@ -1111,15 +1118,6 @@ const APP_META = {
 
     <div class="main-panel">
       <div class="bp-row">
-        <div id="bp2Box" class="bp-box bp-right mode-batter" title="滑動或使用箭頭切換目前棒次打者">
-          <div id="bp2ArrowUp" class="bp-arrow">▲</div>
-          <div class="bp-main">
-            <div id="bp2Label" class="bp-label">打者</div>
-            <div id="bp2Name" class="bp-name">-</div>
-          </div>
-          <div id="bp2ArrowDown" class="bp-arrow">▼</div>
-        </div>
-
         <div id="bp1Box" class="bp-box bp-left mode-pitcher" title="投手">
           <div id="bp1ArrowUp" class="bp-arrow">▲</div>
           <div class="bp-main">
@@ -1127,6 +1125,15 @@ const APP_META = {
             <div id="bp1Name" class="bp-name">-</div>
           </div>
           <div id="bp1ArrowDown" class="bp-arrow">▼</div>
+        </div>
+
+        <div id="bp2Box" class="bp-box bp-right mode-batter" title="滑動或使用箭頭切換目前棒次打者">
+          <div id="bp2ArrowUp" class="bp-arrow">▲</div>
+          <div class="bp-main">
+            <div id="bp2Label" class="bp-label">打者</div>
+            <div id="bp2Name" class="bp-name">-</div>
+          </div>
+          <div id="bp2ArrowDown" class="bp-arrow">▼</div>
         </div>
       </div>
       <div class="top-row">
