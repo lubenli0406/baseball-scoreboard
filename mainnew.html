@@ -1072,6 +1072,37 @@ body{background:#0b1e3a}
 .base{width:3.2vh;height:3.2vh;background:transparent;border:2px solid #cfd8e6}
 .base.on,.base.active{background:#ffd94d;border-color:#ffd94d}
 .game-box{color:#9fc3ff}
+
+/* mainnew v4 fix: legacy !important overrides + team2 order + arrows + sz gap (2026-12-19 proactive check) */
+.stage{padding-left:26vw !important}
+#szPanel{width:26vw !important}
+.bp-arrow{display:none !important}
+.bp-box{min-height:0 !important;padding:0.6vh 1vw !important}
+.bp-name{font-size:3.4vh !important}
+.bp-label{font-size:1.9vh !important}
+.team-name{font-size:3.4vh !important;color:#10233f !important}
+.score-number{font-size:4.5vh !important;color:#10233f !important}
+.team2-block #team2Name{order:-1}
+.team2-block #team2ScoreArea{order:1}
+.bottom-row{display:flex !important;justify-content:space-between !important;align-items:center !important}
+.osb-block{flex-direction:row !important;align-items:center !important;gap:1.2vw !important}
+.osb-letter{font-size:2.6vh !important;color:#fff !important}
+.light{width:2.6vh !important;height:2.6vh !important;border-width:0.25vh !important}
+.bases-wrapper{width:11vh !important;height:9vh !important;margin:0 !important}
+.base{width:3.4vh !important;height:3.4vh !important}
+.inning-number{font-size:4vh !important;color:#fff !important}
+.half-indicator{width:4vh !important;height:4vh !important;font-size:2.6vh !important}
+.main-panel{grid-template-rows:none !important}
+
+/* mainnew v5 display-only CPBL 90% */
+.roster-panel,.timer-title-row,.overlay,.orientation-warning,.bp-arrow{display:none !important}
+.stage,.main-panel,#szPanel{pointer-events:none !important}
+.main-panel{width:100%;height:100%}
+.bp-box{display:flex;justify-content:space-between;align-items:center}
+.bp-main{flex-direction:row;gap:1vw;align-items:baseline}
+.top-row{gap:0}
+.team1-block,.team2-block{flex-direction:row !important}
+.bottom-row{font-size:3vh}
 </style>
 </head>
 
