@@ -2327,6 +2327,17 @@ init();
   function renderSz(){
     area.querySelectorAll(".sz-pitch").forEach(n=>n.remove());
     let s=0,b=0;
+    const tr=window.__trail||[];
+    if(tr.length>1){
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 100 100"); svg.setAttribute("preserveAspectRatio","none");
+      svg.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible";
+      const pl=document.createElementNS("http://www.w3.org/2000/svg","polyline");
+      pl.setAttribute("points",tr.map(p=>(22+p.nx*56)+","+(14+p.ny*72)).join(" "));
+      pl.setAttribute("fill","none"); pl.setAttribute("stroke","rgba(80,200,255,.9)");
+      pl.setAttribute("stroke-width","1.2"); pl.setAttribute("stroke-linecap","round");
+      svg.appendChild(pl); area.appendChild(svg);
+    }
     pitchList.forEach((p,i)=>{
       const strike=p.nx>=-0.085&&p.nx<=1.085&&p.ny>=-0.06&&p.ny<=1.06; /* 碰到白線算好球 */
       strike?s++:b++;
@@ -2351,7 +2362,7 @@ init();
       firebase.database().ref("scoreboard/pitchTrack").on("value",snap=>{
         const v=snap.val();
         if(!v||!Array.isArray(v.list)) { pitchList=[]; renderSz(); return; }
-        pitchList=v.list; renderSz();
+        pitchList=v.list; window.__trail=Array.isArray(v.trail)?v.trail:[]; renderSz();
       });
       firebase.database().ref("scoreboard/state").on("value",snap=>{
         const st=snap.val()||{};
