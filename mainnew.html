@@ -1035,14 +1035,14 @@
 .base.on,.base.active{background:linear-gradient(180deg,#ffe14d,#f5b800)}
 #szPanel{width:26vw}
 
-/* mainnew v2026.12.19-1914: pitcher first, batter second, left aligned, no batter arrows */
+/* mainnew v2026.12.19-1916: pitcher first, batter second, left aligned, no batter arrows */
 .bp-box.mode-pitcher{order:-2}
 .bp-box.mode-batter{order:-1}
 .bp-main{align-items:flex-start;text-align:left}
 .bp-name,.bp-label{text-align:left}
 #bp2ArrowUp,#bp2ArrowDown{display:none !important}
 
-/* mainnew v2026.12.19-1914 CPBL-style */
+/* mainnew v2026.12.19-1916 CPBL-style */
 body{background:#0b1e3a}
 .main-panel{gap:2px;background:#0b1e3a;padding:4px}
 .bp-row{gap:2px}
@@ -1064,7 +1064,7 @@ body{background:#0b1e3a}
 .base.on,.base.active{background:#ffd94d;border-color:#ffd94d}
 .game-box{color:#9fc3ff}
 
-/* mainnew v2026.12.19-1914 fix: legacy !important overrides + team2 order + arrows + sz gap (2026-12-19 proactive check) */
+/* mainnew v2026.12.19-1916 fix: legacy !important overrides + team2 order + arrows + sz gap (2026-12-19 proactive check) */
 .stage{padding-left:26vw !important}
 #szPanel{width:26vw !important}
 .bp-arrow{display:none !important}
@@ -1085,7 +1085,7 @@ body{background:#0b1e3a}
 .half-indicator{width:4vh !important;height:4vh !important;font-size:2.6vh !important}
 .main-panel{grid-template-rows:none !important}
 
-/* mainnew v2026.12.19-1914 display-only CPBL 90% */
+/* mainnew v2026.12.19-1916 display-only CPBL 90% */
 .roster-panel,.timer-title-row,.overlay,.orientation-warning,.bp-arrow{display:none !important}
 .stage,.main-panel,#szPanel{pointer-events:none !important}
 .main-panel{width:100%;height:100%}
@@ -1095,7 +1095,7 @@ body{background:#0b1e3a}
 .team1-block,.team2-block{flex-direction:row !important}
 .bottom-row{font-size:3vh}
 
-/* mainnew v2026.12.19-1914 proportions per diagram */
+/* mainnew v2026.12.19-1916 proportions per diagram */
 #szPanel{width:35vw !important}
 .stage{padding-left:35vw !important}
 .main-panel{display:grid !important;grid-template-rows:18% 18% 22% 22% 20%;height:100vh;gap:0}
@@ -1107,7 +1107,7 @@ body{background:#0b1e3a}
 .bottom-row{grid-row:5}
 .bases-wrapper{grid-column:2;grid-row:1/3;align-self:center;justify-self:center}
 
-/* mainnew v2026.12.19-1914 proportions */
+/* mainnew v2026.12.19-1916 proportions */
 .top-row{grid-template-columns:55% 45% !important}
 .team1-block,.team2-block{display:grid !important;grid-template-columns:80% 20%;align-items:center}
 .team-name{text-align:left}
@@ -1115,7 +1115,7 @@ body{background:#0b1e3a}
 .bottom-row{display:grid !important;grid-template-columns:20% 80%;align-items:center}
 .osb-block{justify-content:space-evenly;width:100%}
 
-/* mainnew v2026.12.19-1914 precise proportions */
+/* mainnew v2026.12.19-1916 precise proportions */
 #szPanel{width:30vw !important}
 .stage{padding-left:30vw !important}
 .main-panel{grid-template-rows:19% 19% 21% 21% 20% !important}
@@ -1126,13 +1126,13 @@ body{background:#0b1e3a}
 .osb-block{justify-content:flex-end !important;gap:2vw}
 .bp-box,.team-name{text-align:left}
 
-/* mainnew v2026.12.19-1914 rounded batter/pitcher rows */
+/* mainnew v2026.12.19-1916 rounded batter/pitcher rows */
 .bp-box{border-radius:3.5vh !important;margin:0.4vh 0.4vw;padding-left:2vw}
 .main-panel{grid-template-rows:20% 20% 20% 20% 20% !important}
 #szPanel{border-radius:4vh}
 .team1-block,.team2-block,.bases-wrapper{border-radius:3vh}
 
-/* mainnew v2026.12.19-1914 font 80% cell height, team bg not yellow, bp name full width */
+/* mainnew v2026.12.19-1916 font 80% cell height, team bg not yellow, bp name full width */
 .bp-box,.team1-block,.team2-block,.bottom-row{container-type:size}
 .bp-name{font-size:55cqh !important;width:100%}
 .bp-label{font-size:25cqh !important}
@@ -1144,17 +1144,17 @@ body{background:#0b1e3a}
 .team-name,.score-number{color:#fff !important}
 .bp-main{width:100%}
 
-/* mainnew v2026.12.19-1914 bp rows full width to right edge */
+/* mainnew v2026.12.19-1916 bp rows full width to right edge */
 .bp-box{width:calc(100% - 0.8vw) !important;max-width:none !important;grid-column:1/-1;justify-self:stretch}
 .bp-row{width:100%}
 
-/* mainnew v2026.12.19-1914 bp full width override, bases precise */
+/* mainnew v2026.12.19-1916 bp full width override, bases precise */
 .bp-box{max-width:none !important;width:100% !important}
 .bar,.main-panel{width:100% !important;max-width:none !important}
 .bases-wrapper{width:100% !important;height:100% !important;background:#8ec9ee;border-radius:3vh}
 .base{width:9vh !important;height:9vh !important}
 
-/* mainnew v2026.12.19-1914 bases area full check */
+/* mainnew v2026.12.19-1916 bases area full check */
 .top-row{grid-template-columns:65% 35% !important;grid-template-rows:50% 50% !important}
 .bases-wrapper{grid-column:2 !important;grid-row:1/3 !important;width:100% !important;height:100% !important;
  background:#8ec9ee !important;border-radius:3vh !important;position:relative !important;margin:0 !important;align-self:stretch !important;justify-self:stretch !important}
@@ -1164,7 +1164,7 @@ body{background:#0b1e3a}
 #base3{bottom:8% !important;left:12% !important;transform:rotate(45deg) !important}
 .base.on,.base.active{background:#ffe600 !important}
 
-/* mainnew v2026.12.19-1914 CPBL/MLB/NPB inspired palette */
+/* mainnew v2026.12.19-1916 CPBL/MLB/NPB inspired palette */
 body,.stage,.bar{background:#071633 !important}
 #szPanel{background:#0a1f44 !important}
 .bp-box{background:linear-gradient(90deg,#0d2a5c,#123a7a) !important}
@@ -1181,36 +1181,36 @@ body,.stage,.bar{background:#071633 !important}
 .inning-number{color:#fff !important}
 .osb-letter{color:#fff !important}
 
-/* mainnew v2026.12.19-1914 fix home team overlap */
+/* mainnew v2026.12.19-1916 fix home team overlap */
 *{box-sizing:border-box}
 .main-panel{overflow:hidden}
 .top-row{min-height:0;overflow:hidden}
 .team1-block,.team2-block{min-height:0 !important;height:100%;overflow:hidden;margin:0 !important}
 .bottom-row{min-height:0;overflow:hidden;position:relative;z-index:2}
 
-/* mainnew v2026.12.19-1914 bases inset from border */
+/* mainnew v2026.12.19-1916 bases inset from border */
 .base{width:9vh !important;height:9vh !important}
 #base2{top:10% !important}
 #base1{bottom:12% !important;right:16% !important}
 #base3{bottom:12% !important;left:16% !important}
 
-/* mainnew v2026.12.19-1914 gaps */
+/* mainnew v2026.12.19-1916 gaps */
 .main-panel{gap:0.8vh !important;padding:0.6vh 0.5vw}
 .top-row{gap:0.8vh 0.6vw !important}
 .team1-block,.team2-block,.bases-wrapper{margin:0 !important}
 
-/* mainnew v2026.12.19-1914 bottom rounded */
+/* mainnew v2026.12.19-1916 bottom rounded */
 .bottom-row{border-radius:3.5vh !important;padding:0 2vw}
 
-/* mainnew v2026.12.19-1914 bottom red-dashed area rounded */
+/* mainnew v2026.12.19-1916 bottom red-dashed area rounded */
 .bottom-row{border-radius:4.5vh !important;background:#0d2a5c !important;overflow:hidden}
 .inning-box{border-radius:3vh !important}
 
-/* mainnew v2026.12.19-1914 BSO lights larger */
+/* mainnew v2026.12.19-1916 BSO lights larger */
 .light{width:5.5vh !important;height:5.5vh !important}
 .osb-lights{gap:1vw !important}
 
-/* mainnew v2026.12.19-1914 nine-grid grayscale */
+/* mainnew v2026.12.19-1916 nine-grid grayscale */
 #szZone{background:
  linear-gradient(#9a9a9a,#9a9a9a) 50% 50%/33.34% 33.34% no-repeat,
  linear-gradient(#5a5a5a,#5a5a5a) 50% 0/33.34% 33.34% no-repeat,
@@ -1219,36 +1219,39 @@ body,.stage,.bar{background:#071633 !important}
  linear-gradient(#5a5a5a,#5a5a5a) 100% 50%/33.34% 33.34% no-repeat,
  #b8b8b8 !important}
 
-/* mainnew v2026.12.19-1914 team name fit 6 chars, distinct colors */
+/* mainnew v2026.12.19-1916 team name fit 6 chars, distinct colors */
 .team-name{font-size:42cqh !important;white-space:nowrap}
 .team1-block{background:#0d2a5c !important}
 .team2-block{background:#14505e !important}
 
-/* mainnew v2026.12.19-1914 away distinct, empty bases unlit */
+/* mainnew v2026.12.19-1916 away distinct, empty bases unlit */
 .team1-block{background:#2e2a6e !important}
 .base{background:#222b3b !important}
 .base.on,.base.active{background:#ffe600 !important}
 
-/* mainnew v2026.12.19-1914 no edge overlap */
+/* mainnew v2026.12.19-1916 no edge overlap */
 .top-row{gap:1vh 1vw !important;padding:0.4vh 0.4vw}
 .team1-block,.team2-block{padding:0.6vh 0.8vw !important}
 .score-box{margin:0.4vh 0 !important;height:calc(100% - 0.8vh)}
 .bases-wrapper{margin:0 !important}
 .bottom-row{margin-top:0.4vh}
 
-/* mainnew v2026.12.19-1914 grid rows 1fr fix overlap (50%+gap overflow) */
+/* mainnew v2026.12.19-1916 grid rows 1fr fix overlap (50%+gap overflow) */
 .top-row{grid-template-rows:1fr 1fr !important;grid-template-columns:65% 35% !important}
 .main-panel{grid-template-rows:20% 20% 20% 20% 20% !important}
 .team1-block,.team2-block{height:auto !important;min-height:0 !important}
 
-/* mainnew v2026.12.19-1914 bases right edge not clipped */
+/* mainnew v2026.12.19-1916 bases right edge not clipped */
 .main-panel{padding-right:1vw !important}
 .bases-wrapper{width:calc(100% - 0.6vw) !important;justify-self:start !important}
 .top-row{overflow:visible !important}
 
-/* mainnew v27 bottom not clipped, version at screen bottom */
+/* mainnew v2026.12.19-1916 bottom not clipped, version at screen bottom */
 .main-panel{height:calc(100vh - 18px) !important;padding-bottom:1vh !important}
 #szVersion{position:fixed;left:0;right:0;bottom:2px;text-align:center;z-index:99}
+
+/* mainnew v28 bottom blank space */
+.main-panel{height:calc(100vh - 42px) !important}
 </style>
 </head>
 
@@ -1308,7 +1311,7 @@ body,.stage,.bar{background:#071633 !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.19-1914</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.19-1916</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
