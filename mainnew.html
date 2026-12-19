@@ -1180,6 +1180,13 @@ body,.stage,.bar{background:#071633 !important}
 .bottom-row{background:#0a1f44 !important}
 .inning-number{color:#fff !important}
 .osb-letter{color:#fff !important}
+
+/* mainnew v15 fix home team overlap */
+*{box-sizing:border-box}
+.main-panel{overflow:hidden}
+.top-row{min-height:0;overflow:hidden}
+.team1-block,.team2-block{min-height:0 !important;height:100%;overflow:hidden;margin:0 !important}
+.bottom-row{min-height:0;overflow:hidden;position:relative;z-index:2}
 </style>
 </head>
 
