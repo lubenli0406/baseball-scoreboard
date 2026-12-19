@@ -2323,7 +2323,11 @@ init();
   const area=document.getElementById("szArea");
   const zone=document.getElementById("szZone");
   const countEl=document.getElementById("szCount");
-  let pitchList=[], lastBatterKey=null, lastCountKey=null;
+  let pitchList=[], autoList=[], manualList=[], lastBatterKey=null, lastCountKey=null;
+  function mergePitches(){
+    pitchList=autoList.concat(manualList).sort((a,b)=>(a.at||0)-(b.at||0));
+    renderSz();
+  }
   function renderSz(){
     area.querySelectorAll(".sz-pitch").forEach(n=>n.remove());
     let s=0,b=0;
@@ -2352,17 +2356,27 @@ init();
     countEl.innerHTML=`<span class="g">好球 ${s}</span> · <span class="r">壞球 ${b}</span>`;
   }
   function clearSz(){
-    pitchList=[]; renderSz();
-    /* 連 Firebase 一起清，避免 sz 沒開時舊落點留在雲端；
-       sz 端也會自己清清單，下一球不會把舊落點帶回來 */
-    try{ firebase.database().ref("scoreboard/pitchTrack").set({list:[],at:Date.now()}); }catch(e){}
+    pitchList=[]; autoList=[]; manualList=[]; renderSz();
+    /* 連 Firebase 一起清，並通知 dv-app 清內部清單，
+       否則 app 下一球 sync 會把上一打者的落點整批帶回來 */
+    try{
+      firebase.database().ref("scoreboard/pitchTrack").set({list:[],trail:[],at:Date.now()});
+      firebase.database().ref("scoreboard/manualPitch").set({list:[],at:Date.now()});
+      firebase.database().ref("scoreboard/dvControl").update({clearAt:Date.now()});
+    }catch(e){}
   }
   try{
     if(window.firebase&&firebase.apps.length){
       firebase.database().ref("scoreboard/pitchTrack").on("value",snap=>{
         const v=snap.val();
-        if(!v||!Array.isArray(v.list)) { pitchList=[]; renderSz(); return; }
-        pitchList=v.list; window.__trail=Array.isArray(v.trail)?v.trail:[]; renderSz();
+        autoList=(v&&Array.isArray(v.list))?v.list:[];
+        window.__trail=(v&&Array.isArray(v.trail))?v.trail:[];
+        mergePitches();
+      });
+      firebase.database().ref("scoreboard/manualPitch").on("value",snap=>{
+        const v=snap.val();
+        manualList=(v&&Array.isArray(v.list))?v.list:[];
+        mergePitches();
       });
       firebase.database().ref("scoreboard/state").on("value",snap=>{
         const st=snap.val()||{};
