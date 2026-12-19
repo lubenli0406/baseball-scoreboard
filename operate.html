@@ -1071,6 +1071,13 @@ const APP_META = {
             <button class="sz-reset-btn" id="dvStrictBtn" type="button">判定:嚴格</button>
             <button class="sz-reset-btn" id="dvMarkBtn" type="button">標記落點</button>
             <button class="sz-reset-btn" id="dvClearBtn" type="button">清除軌跡</button>
+            <div id="dvGrid" title="點九宮格標注落點" style="width:96px;height:120px;margin:6px auto 0;position:relative;background:rgba(255,255,255,.08);border:2px solid #fff;cursor:pointer;touch-action:manipulation">
+              <div style="position:absolute;left:33.33%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.6)"></div>
+              <div style="position:absolute;left:66.66%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.6)"></div>
+              <div style="position:absolute;top:33.33%;left:0;right:0;height:1px;background:rgba(255,255,255,.6)"></div>
+              <div style="position:absolute;top:66.66%;left:0;right:0;height:1px;background:rgba(255,255,255,.6)"></div>
+              <div id="dvGridDot" style="position:absolute;width:12px;height:12px;border-radius:50%;background:#ffd400;display:none;transform:translate(-50%,-50%)"></div>
+            </div>
           </div>
 
           <div class="bases-wrapper">
@@ -2238,6 +2245,23 @@ function bindEvents(){
     }catch(e){}
     dvClearBtn.textContent="已清除";
     setTimeout(()=>{dvClearBtn.textContent="清除軌跡";},1200);
+  });
+  const dvGrid=document.getElementById("dvGrid");
+  if(dvGrid) dvGrid.addEventListener("click",e=>{
+    const r=dvGrid.getBoundingClientRect();
+    const nx=(e.clientX-r.left)/r.width, ny=(e.clientY-r.top)/r.height;
+    const dot=document.getElementById("dvGridDot");
+    if(dot){ dot.style.display="block"; dot.style.left=(nx*100)+"%"; dot.style.top=(ny*100)+"%"; }
+    try{
+      if(window.firebase&&firebase.apps.length){
+        const ref=firebase.database().ref("scoreboard/pitchTrack");
+        ref.once("value").then(snap=>{
+          const v=snap.val()||{}; const list=Array.isArray(v.list)?v.list:[];
+          list.push({nx:nx,ny:ny});
+          ref.set({list:list,trail:Array.isArray(v.trail)?v.trail:[],at:Date.now()});
+        });
+      }
+    }catch(err){}
   });
   document.querySelectorAll(".flash-btn[data-flash]").forEach(btn=>{
     btn.addEventListener("click",()=>{
