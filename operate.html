@@ -2466,10 +2466,11 @@ function bindEvents(){
         if(isMyBatting()) openEventSheet("四壞保送",[["BB","保送"],["HBP","觸身"],["IBB","故四"]],doWalk);
         else doWalk(null);
       }else if(btn.dataset.flash==="strikeout"){
-        if(isMyBatting()) recordBattingEvent("K","三振");
+        const wasMyBatting=isMyBatting();
+        if(wasMyBatting) recordBattingEvent("K","三振");
         if(state.outs>=2) switchHalfInning();
         else { state.outs+=1; state.balls=0; state.strikes=0; }
-        if(isMyBatting()){ const r=state.team1Roster||[]; if(r.length) state.bp2Index=((state.bp2Index||0)+1)%r.length; }
+        if(wasMyBatting){ const r=state.team1Roster||[]; if(r.length) state.bp2Index=((state.bp2Index||0)+1)%r.length; }
         state.flashEvent={ kind:"strikeout", at:Date.now() };
         saveState(); renderAll();
       }
@@ -2570,5 +2571,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1728</div></body>
+<div class="dt-version">operate v2026.12.20-1732</div></body>
 </html>
