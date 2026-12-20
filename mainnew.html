@@ -1275,8 +1275,8 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
 .bp-history{font-size:20cqh;color:#8ec9ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;font-weight:700}
 #bp2Name{width:auto !important;flex:0 1 auto;font-size:40cqh !important}
 
-/* mainnew v1748 history chips colored like operate flash-btn */
-.bp-history{display:flex;gap:0.5cqh;align-items:center;white-space:nowrap;overflow:hidden;flex:1 1 auto;min-width:0}
+/* mainnew v1754 chips filtered to current batter; v1748 history chips colored like operate flash-btn */
+.bp-history{display:flex;justify-content:flex-end;gap:0.5cqh;align-items:center;white-space:nowrap;overflow:hidden;flex:1 1 auto;min-width:0}
 .hist-chip{flex:0 0 auto;font-size:15cqh;font-weight:900;line-height:1;padding:0.35em 0.4em;border-radius:0.45em;border:0.14em solid}
 .hist-chip.walk{background:linear-gradient(135deg,#14532d,#052e16);border-color:#4ade80;color:#4ade80}
 .hist-chip.hit{background:linear-gradient(135deg,#1e3a8a,#0a1a3a);border-color:#60a5fa;color:#60a5fa}
@@ -1343,7 +1343,7 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-1748</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-1758</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2082,7 +2082,7 @@ function renderBPBoxes(){
     const _h=document.getElementById("bpHistory");
     if(_h){ const _map={IFH:"安","1B":"安","2B":"二","3B":"三",HR:"全",K:"振",BB:"保",HBP:"觸",IBB:"故",E:"誤",FO:"飛",IF:"內",GO:"滾",SAC:"犧",SF:"犧",OUT:"出"};
       const _cls=r=>["BB","HBP","IBB"].includes(r)?"walk":r==="HR"?"hr":["IFH","1B","2B","3B"].includes(r)?"hit":r==="E"?"err":"out";
-      _h.innerHTML=(Array.isArray(state.gameLog)?state.gameLog:[]).map((e,i)=>'<span class="hist-chip '+_cls(e.result)+'">'+(i+1)+":"+(_map[e.result]||e.result)+"</span>").join(""); }
+      _h.innerHTML=(Array.isArray(state.gameLog)?state.gameLog:[]).filter(e=>player&&e.batter===player.name).map((e,i)=>'<span class="hist-chip '+_cls(e.result)+'">'+(i+1)+":"+(_map[e.result]||e.result)+"</span>").join(""); }
     bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
   }
   const bp1Label=document.getElementById("bp1Label");
