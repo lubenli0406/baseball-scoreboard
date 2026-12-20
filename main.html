@@ -1029,6 +1029,21 @@ html,body{background:var(--dt-bg) !important}
 .bp-arrow{flex:0 0 auto}.bp-main{min-width:0;flex:1 1 auto}
 /* safe-area: avoid camera notch left */
 body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
+
+/* v2026.12.20-1028 layout redo: flex column skeleton (like operate v1022) */
+.stage{height:100dvh !important;transform:none !important}
+.bar{height:100dvh !important;padding:0 !important}
+.main-panel{display:flex !important;flex-direction:column;height:100dvh !important;box-sizing:border-box;gap:6px;padding:6px 10px 22px max(56px, env(safe-area-inset-left)) !important}
+.main-spacer{display:none !important}
+.top-row{flex:0 0 20vh;min-height:0}
+.bottom-row{flex:1 1 auto;min-height:0}
+.bp-row{flex:0 0 13vh;display:flex;gap:1.2vw;margin:0 !important;padding:0 !important}
+.bp-box{min-height:0 !important;height:100%;max-width:none !important}
+
+/* main: strike-zone panel also clears camera notch; 56px applied at stage/sz level, panel keeps 10px inner padding */
+#szPanel{left:max(56px, env(safe-area-inset-left)) !important}
+.stage{padding-left:calc(30vw + max(56px, env(safe-area-inset-left))) !important}
+.main-panel{padding-left:10px !important}
 </style>
 </head>
 
@@ -2397,5 +2412,5 @@ init();
   renderSz();
 })();
 </script>
-<div class="dt-version">main v2026.12.20-1012</div></body>
+<div class="dt-version">main v2026.12.20-1028</div></body>
 </html>
