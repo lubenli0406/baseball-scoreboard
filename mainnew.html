@@ -1284,6 +1284,12 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
 .hist-chip.out{background:linear-gradient(135deg,#7f1d1d,#2a0505);border-color:#f87171;color:#f87171}
 .hist-chip.err{background:linear-gradient(135deg,#713f12,#2a1a05);border-color:#fbbf24;color:#fbbf24}
 #bp2Name{flex:0 0 auto;width:auto !important;white-space:nowrap}
+
+/* v2025 #11 pitcher row narrower, #13 bases deep blue + gray empty */
+.bp-box.mode-pitcher{width:68% !important;justify-self:start !important}
+.bases-wrapper{background:#0d2a5c !important}
+.base{background:#222b3b !important;border-color:#8a97a8 !important}
+.base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
 </style>
 </head>
 
@@ -1343,7 +1349,7 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-1822</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-2025</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -1774,8 +1780,8 @@ function isSharedMode(){
   return location.protocol !== "file:" && typeof firebase !== "undefined";
 }
 function syncStateToServer(){
-  if(!firebaseReady || applyingSharedState) return;
-  firebaseStateRef.set(state).catch(()=>{});
+  /* v2025 #17 mainnew is display-only: never write state to Firebase (operate is the writer) */
+  return;
 }
 function getStateSignature(value){
   try{ return JSON.stringify(value); }catch(e){ return ""; }

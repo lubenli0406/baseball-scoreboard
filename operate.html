@@ -1081,6 +1081,21 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 
 /* operate v1742 reset bottom-left + batting history */
 .reset-badge{top:auto !important;bottom:26px !important;left:max(56px, env(safe-area-inset-left)) !important}
+
+/* v2025 #1 flash 2x2 bigger, #2 BSO +/- sizes, #8 timer/title smaller, #14 my-team whole block */
+.flash-btns{display:grid !important;grid-template-columns:1fr 1fr;gap:12px !important;justify-self:end}
+.flash-btn{width:clamp(44px,10.5vh,84px) !important;height:clamp(44px,10.5vh,84px) !important;font-size:clamp(15px,2.8vh,22px) !important}
+.bso-btn[data-delta="1"]{width:min(6.4vh,5.2vw,54px) !important;height:min(6.4vh,5.2vw,54px) !important;min-width:36px !important;min-height:36px !important;font-size:min(4vh,34px) !important}
+.bso-btn[data-delta="-1"]{width:min(4vh,3.4vw,34px) !important;height:min(4vh,3.4vw,34px) !important;min-width:24px !important;min-height:24px !important;font-size:min(2.6vh,22px) !important;opacity:.75}
+#gameTimer{font-size:min(4.6vh,40px) !important}
+.game-title-box{font-size:1.6vh !important;max-width:14vw !important;padding:0.4vh 0.8vw !important}
+.timer-title-row .game-title-text{font-size:min(2.4vh,20px) !important}
+.team-name.my-team{outline:none !important}
+.team1-block.my-team,.team2-block.my-team{outline:0.5vh solid #ff2d2d;outline-offset:2px;border-radius:1.2vh}
+.osb-letter{font-size:min(3.6vh,30px) !important}.osb-count{font-size:min(5vh,44px) !important}
+#recordToast{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);z-index:9999;display:none;align-items:center;gap:14px;background:rgba(5,15,35,.95);border:2px solid #4ade80;color:#fff;border-radius:999px;padding:10px 18px;font-size:20px;font-weight:800;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+#recordToast.show{display:flex}
+#recordToast button{background:#ff7a1a;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:18px;font-weight:900;cursor:pointer}
 </style>
 </head>
 
@@ -1260,6 +1275,7 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
   </div>
 </div>
 
+<div id="recordToast"><span id="recordToastText"></span><button id="recordToastUndo" type="button">復原</button></div>
 <div id="eventSheet"><div class="event-sheet-card"><div class="event-sheet-head"><div class="event-sheet-title" id="eventSheetTitle"></div><button class="event-sheet-close" id="eventSheetClose" type="button">✕</button></div><div class="event-sheet-grid" id="eventSheetGrid"></div></div></div>
 <script>
 const STORAGE_KEY = "scoreboard_16x9_worldcup_zh_v1";
@@ -1574,7 +1590,7 @@ function isSharedMode(){
 }
 function syncStateToServer(){
   if(!firebaseReady || applyingSharedState) return;
-  firebaseStateRef.set(state).catch(()=>{});
+  firebaseStateRef.update(state).catch(()=>{}); /* v2025 #17 partial update: do not wipe fields absent locally */
 }
 function getStateSignature(value){
   try{ return JSON.stringify(value); }catch(e){ return ""; }
@@ -2141,6 +2157,8 @@ function renderAll(){
 
   document.getElementById("team1Name").classList.toggle("my-team",state.myTeam===1);
   document.getElementById("team2Name").classList.toggle("my-team",state.myTeam===2);
+  document.getElementById("team1Block").classList.toggle("my-team",state.myTeam===1);
+  document.getElementById("team2Block").classList.toggle("my-team",state.myTeam===2);
   const hb=document.getElementById("hitBtn"), eb=document.getElementById("errorBtn");
   if(hb) hb.disabled=!isMyBatting();
   if(eb) eb.disabled=!isMyBatting();
@@ -2196,18 +2214,47 @@ function recordBattingEvent(code,label){
   if(!state.playerGameStats) state.playerGameStats={};
   const _key=(state.inning||1)+"-"+state.half+"-"+(state.bp2Index||0);
   const _oldIdx=state.gameLog.findIndex(e=>e.key===_key);
+  /* v2025 #21 pre-event snapshot; overwrite keeps original snapshot and restores it before new result applies */
+  let _snap={bases:state.bases,score1:state.score1,score2:state.score2,outs:state.outs,balls:state.balls,strikes:state.strikes,inning:state.inning||1,half:state.half,bp2Index:state.bp2Index||0};
+  if(_oldIdx>=0 && state.gameLog[_oldIdx].snap){ _snap=state.gameLog[_oldIdx].snap;
+    state.bases=_snap.bases; state.score1=_snap.score1; state.score2=_snap.score2;
+    state.outs=_snap.outs; state.balls=_snap.balls; state.strikes=_snap.strikes;
+    state.inning=_snap.inning; state.half=_snap.half; }
   if(_oldIdx>=0){ const _old=state.gameLog.splice(_oldIdx,1)[0]; const _os=state.playerGameStats[_old.batter];
     if(_os){ _os[_old.result]=Math.max(0,(_os[_old.result]||0)-1);
       if(["FO","IF","GO","SAC","SF"].includes(_old.result)) _os.OUT=Math.max(0,(_os.OUT||0)-1);
       _os.PA=Math.max(0,(_os.PA||0)-1);
       if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(_old.result)) _os.AB=Math.max(0,(_os.AB||0)-1); } }
-  state.gameLog.push({key:_key,inning:state.inning||1,half:state.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now()});
+  state.gameLog.push({key:_key,inning:_snap.inning,half:_snap.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now(),snap:_snap});
   const st=state.playerGameStats[name]||(state.playerGameStats[name]={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,FO:0,IF:0,GO:0,SAC:0,SF:0,E:0,AB:0,PA:0});
   if(typeof st[code]!=="number") st[code]=0;
   st[code]++;
   if(["FO","IF","GO","SAC","SF"].includes(code)) st.OUT=(st.OUT||0)+1;
   st.PA=(st.PA||0)+1;
   if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(code)) st.AB=(st.AB||0)+1;
+  showRecordToast(name,label,_key);
+}
+
+/* v2025 #6 record toast + undo (uses #21 snapshot) */
+let _toastTimer=null,_toastKey=null;
+function showRecordToast(name,label,key){
+  const t=document.getElementById("recordToast"); if(!t) return;
+  document.getElementById("recordToastText").textContent=name+" "+label+" \u2713";
+  _toastKey=key; t.classList.add("show");
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove("show"),3000);
+}
+function undoRecord(key){
+  const idx=(state.gameLog||[]).findIndex(e=>e.key===key); if(idx<0) return;
+  const e=state.gameLog.splice(idx,1)[0]; const st=state.playerGameStats[e.batter];
+  if(st){ st[e.result]=Math.max(0,(st[e.result]||0)-1);
+    if(["FO","IF","GO","SAC","SF"].includes(e.result)) st.OUT=Math.max(0,(st.OUT||0)-1);
+    st.PA=Math.max(0,(st.PA||0)-1);
+    if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(e.result)) st.AB=Math.max(0,(st.AB||0)-1); }
+  if(e.snap){ state.bases=e.snap.bases; state.score1=e.snap.score1; state.score2=e.snap.score2;
+    state.outs=e.snap.outs; state.balls=e.snap.balls; state.strikes=e.snap.strikes;
+    state.inning=e.snap.inning; state.half=e.snap.half; state.bp2Index=e.snap.bp2Index; }
+  saveState(); renderAll();
 }
 function advanceRunners(n,batterBase){
   /* 跑者各進 n 壘；回本壘得分（我的隊） */
@@ -2506,6 +2553,8 @@ function bindEvents(){
     nextBatterResetCount();
     saveState(); renderAll();
   });
+  const toastUndo=document.getElementById("recordToastUndo");
+  if(toastUndo) toastUndo.addEventListener("click",()=>{ document.getElementById("recordToast").classList.remove("show"); if(_toastKey) undoRecord(_toastKey); });
   const sheetClose=document.getElementById("eventSheetClose");
   if(sheetClose) sheetClose.addEventListener("click",()=>document.getElementById("eventSheet").classList.remove("show"));
   const sheetEl=document.getElementById("eventSheet");
@@ -2581,5 +2630,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1745</div></body>
+<div class="dt-version">operate v2026.12.20-2025</div></body>
 </html>
