@@ -1022,6 +1022,20 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 /* v1050c flash buttons not cover O+ */
 .flash-btn{width:9vh !important;height:9vh !important;font-size:2.6vh !important}
 .osb-block{padding-right:1vw}
+
+/* operate v1055 iPad osb grid fix */
+.bottom-row{display:flex !important;gap:1vw !important}
+.center-block{flex:0 0 34% !important;min-width:0 !important}
+.right-block{flex:1 1 auto !important;min-width:0 !important}
+.osb-block{display:grid !important;grid-template-columns:1fr 1fr 1fr auto !important;gap:0.7vw !important;align-items:center;width:100%;box-sizing:border-box;padding-right:0 !important}
+.osb-unit{display:flex !important;align-items:center;justify-content:center;gap:0.3vw !important;min-width:0 !important;padding:0.6vh 0.4vw !important;overflow:hidden}
+.bso-btn{width:min(5.2vh,44px) !important;height:min(5.2vh,44px) !important;min-width:32px !important;min-height:32px !important;flex:0 0 auto !important;font-size:min(3.4vh,28px) !important;padding:0 !important}
+.osb-letter{font-size:min(4.2vh,36px) !important;flex:0 0 auto}
+.osb-count{font-size:min(6vh,52px) !important;min-width:0.7em !important;flex:0 0 auto;text-align:center}
+.flash-btns{display:flex !important;flex-direction:column;gap:0.8vh;flex:0 0 auto;position:static !important}
+.flash-btn{width:min(9vh,64px) !important;height:min(9vh,64px) !important;border-radius:50% !important;font-size:min(2.6vh,20px) !important;padding:0 !important;flex:0 0 auto}
+.timer-title-row{display:flex;gap:0.8vw;min-width:0}
+.game-title-box{min-width:0;overflow:hidden}
 </style>
 </head>
 
@@ -2402,5 +2416,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1050</div></body>
+<div class="dt-version">operate v2026.12.20-1055</div></body>
 </html>
