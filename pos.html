@@ -113,7 +113,10 @@ html,body{background:var(--dt-bg) !important}
 .base{background:var(--dt-unlit) !important}
 .base.on,.base.active{background:var(--dt-on) !important}
 .dt-version{position:fixed;right:8px;bottom:4px;font-size:11px;color:#8aa0c0;z-index:9999;pointer-events:none;font-family:sans-serif}
-body{background:var(--dt-bg) !important}</style>
+body{background:var(--dt-bg) !important}
+/* safe-area: avoid camera notch left */
+body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
+</style>
 </head>
 
 <body>
@@ -412,5 +415,5 @@ initFirebase();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">pos v2026.12.20-1000</div></body>
+<div class="dt-version">pos v2026.12.20-1012</div></body>
 </html>

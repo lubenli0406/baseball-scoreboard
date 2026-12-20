@@ -979,6 +979,9 @@ html,body{background:var(--dt-bg) !important}
 .base.on,.base.active{background:var(--dt-on) !important}
 .dt-version{position:fixed;right:8px;bottom:4px;font-size:11px;color:#8aa0c0;z-index:9999;pointer-events:none;font-family:sans-serif}
 .bp-arrow{flex:0 0 auto}.bp-main{min-width:0;flex:1 1 auto}.team-name{font-size:clamp(20px,5.2vh,72px) !important}
+
+/* safe-area: avoid camera notch left */
+body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
 </style>
 </head>
 
@@ -2256,5 +2259,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">index v2026.12.20-1000</div></body>
+<div class="dt-version">index v2026.12.20-1012</div></body>
 </html>

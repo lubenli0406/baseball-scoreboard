@@ -986,6 +986,9 @@ html,body{background:var(--dt-bg) !important}
 .bases-wrapper{transform:translateX(-2.2vw) scale(.82) !important;transform-origin:center}
 .bso-btn{min-width:44px;min-height:44px}
 .bp-arrow{flex:0 0 auto}.bp-main{min-width:0;flex:1 1 auto}
+
+/* safe-area: avoid camera notch left */
+body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
 </style>
 </head>
 
@@ -2366,5 +2369,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1000</div></body>
+<div class="dt-version">operate v2026.12.20-1012</div></body>
 </html>

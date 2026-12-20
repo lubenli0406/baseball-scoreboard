@@ -39,7 +39,10 @@ html,body{background:var(--dt-bg) !important}
 .base{background:var(--dt-unlit) !important}
 .base.on,.base.active{background:var(--dt-on) !important}
 .dt-version{position:fixed;right:8px;bottom:4px;font-size:11px;color:#8aa0c0;z-index:9999;pointer-events:none;font-family:sans-serif}
-body{background:radial-gradient(circle at 50% 0%,#123a7a,#071633 62%) !important}</style>
+body{background:radial-gradient(circle at 50% 0%,#123a7a,#071633 62%) !important}
+/* safe-area: avoid camera notch left */
+body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
+</style>
 </head>
 <body>
 <main class="app">
@@ -100,5 +103,5 @@ firebase.database().ref("scoreboard/state").on("value",snapshot=>{document.getEl
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">order v2026.12.20-1000</div></body>
+<div class="dt-version">order v2026.12.20-1012</div></body>
 </html>

@@ -1258,6 +1258,9 @@ body,.stage,.bar{background:#071633 !important}
 .bp-box{margin:0 !important}
 .top-row,.bottom-row,.bp-box{min-height:0 !important}
 .team-name{font-size:40cqh !important}
+
+/* safe-area: avoid camera notch left */
+body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
 </style>
 </head>
 
@@ -1317,7 +1320,7 @@ body,.stage,.bar{background:#071633 !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-1000</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-1012</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
