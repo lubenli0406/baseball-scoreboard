@@ -1257,6 +1257,7 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
   </div>
 </div>
 
+<div id="eventSheet"><div class="event-sheet-card"><div class="event-sheet-head"><div class="event-sheet-title" id="eventSheetTitle"></div><button class="event-sheet-close" id="eventSheetClose" type="button">✕</button></div><div class="event-sheet-grid" id="eventSheetGrid"></div></div></div>
 <script>
 const STORAGE_KEY = "scoreboard_16x9_worldcup_zh_v1";
 
@@ -2191,10 +2192,12 @@ function recordBattingEvent(code,label){
   if(!Array.isArray(state.gameLog)) state.gameLog=[];
   if(!state.playerGameStats) state.playerGameStats={};
   state.gameLog.push({inning:state.inning||1,half:state.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now()});
-  const st=state.playerGameStats[name]||(state.playerGameStats[name]={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,E:0,AB:0,PA:0});
-  if(typeof st[code]==="number") st[code]++;
+  const st=state.playerGameStats[name]||(state.playerGameStats[name]={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,FO:0,IF:0,GO:0,SAC:0,SF:0,E:0,AB:0,PA:0});
+  if(typeof st[code]!=="number") st[code]=0;
+  st[code]++;
+  if(["FO","IF","GO","SAC","SF"].includes(code)) st.OUT=(st.OUT||0)+1;
   st.PA=(st.PA||0)+1;
-  if(["IFH","1B","2B","3B","HR","K","OUT","E"].includes(code)) st.AB=(st.AB||0)+1;
+  if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(code)) st.AB=(st.AB||0)+1;
 }
 function advanceRunners(n,batterBase){
   /* 跑者各進 n 壘；回本壘得分（我的隊） */
@@ -2338,8 +2341,18 @@ function bindEvents(){
         state.balls=0; state.strikes=0;
         saveState(); renderAll(); return;
       }
+      if(field==="outs" && delta>0 && isMyBatting()){
+        openEventSheet("出局",[["FO","飛球"],["IF","內飛"],["GO","滾地"],["SAC","犧觸"],["SF","犧飛"]],(code,label)=>{
+          recordBattingEvent(code,label);
+          if((code==="SAC"||code==="SF") && state.outs<2) advanceRunners(1,0);
+          nextBatterResetCount();
+          if(state.outs>=2) switchHalfInning();
+          else { state.outs+=1; state.balls=0; state.strikes=0; }
+          saveState(); renderAll();
+        });
+        return;
+      }
       if(field==="outs" && delta>0 && state.outs>=2){
-        if(isMyBatting()) recordBattingEvent("OUT","出局");
         switchHalfInning();
         saveState(); renderAll(); return;
       }
@@ -2356,7 +2369,6 @@ function bindEvents(){
       }
       const next=Math.min(BSO_MAX[field], Math.max(0, (state[field]||0)+delta));
       if(next===state[field]) return;
-      if(field==="outs" && delta>0 && isMyBatting()) recordBattingEvent("OUT","出局");
       state[field]=next;
       if(field==="outs"){ state.balls=0; state.strikes=0; }
       saveState();
@@ -2558,6 +2570,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div id="eventSheet"><div class="event-sheet-card"><div class="event-sheet-head"><div class="event-sheet-title" id="eventSheetTitle"></div><button class="event-sheet-close" id="eventSheetClose" type="button">✕</button></div><div class="event-sheet-grid" id="eventSheetGrid"></div></div></div>
-<div class="dt-version">operate v2026.12.20-1725</div></body>
+<div class="dt-version">operate v2026.12.20-1728</div></body>
 </html>
