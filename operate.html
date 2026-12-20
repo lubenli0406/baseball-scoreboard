@@ -1078,6 +1078,10 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 .event-sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .event-sheet-grid button{padding:20px 6px;font-size:21px;font-weight:800;border:1.5px solid #d7dde6;border-radius:14px;background:#fff;cursor:pointer}
 .event-sheet-grid button:active{background:#e8eefc}
+
+/* operate v1742 reset bottom-left + batting history */
+.reset-badge{top:auto !important;bottom:26px !important;left:max(56px, env(safe-area-inset-left)) !important}
+.bp-history{font-size:2vh;color:#8ec9ee;white-space:nowrap;overflow-x:auto;max-width:34vw;flex:0 1 auto}
 </style>
 </head>
 
@@ -1248,7 +1252,7 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
           <div id="bp2ArrowUp" class="bp-arrow">▲</div>
           <div class="bp-main">
             <div id="bp2Label" class="bp-label">打者</div>
-            <div id="bp2Name" class="bp-name">-</div>
+            <div id="bp2Name" class="bp-name">-</div><div id="bpHistory" class="bp-history"></div>
           </div>
           <div id="bp2ArrowDown" class="bp-arrow">▼</div>
         </div>
@@ -1870,6 +1874,9 @@ function renderBPBoxes(){
     bp2Label.textContent="打者";
     const player=roster.length?roster[state.bp2Index||0]:null;
     bp2Name.textContent=formatBatterText(player);
+    const _h=document.getElementById("bpHistory");
+    if(_h){ const _map={IFH:"安","1B":"安","2B":"二","3B":"三",HR:"全",K:"振",BB:"保",HBP:"觸",IBB:"故",E:"誤",FO:"飛",IF:"內",GO:"滾",SAC:"犧",SF:"犧",OUT:"出"};
+      _h.textContent=(state.gameLog||[]).map((e,i)=>(i+1)+":"+(_map[e.result]||e.result)).join(" "); }
     bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
   }
   const bp1Label=document.getElementById("bp1Label");
@@ -2191,7 +2198,14 @@ function recordBattingEvent(code,label){
   const name=p?(p.name||"-"):"-";
   if(!Array.isArray(state.gameLog)) state.gameLog=[];
   if(!state.playerGameStats) state.playerGameStats={};
-  state.gameLog.push({inning:state.inning||1,half:state.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now()});
+  const _key=(state.inning||1)+"-"+state.half+"-"+(state.bp2Index||0);
+  const _oldIdx=state.gameLog.findIndex(e=>e.key===_key);
+  if(_oldIdx>=0){ const _old=state.gameLog.splice(_oldIdx,1)[0]; const _os=state.playerGameStats[_old.batter];
+    if(_os){ _os[_old.result]=Math.max(0,(_os[_old.result]||0)-1);
+      if(["FO","IF","GO","SAC","SF"].includes(_old.result)) _os.OUT=Math.max(0,(_os.OUT||0)-1);
+      _os.PA=Math.max(0,(_os.PA||0)-1);
+      if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(_old.result)) _os.AB=Math.max(0,(_os.AB||0)-1); } }
+  state.gameLog.push({key:_key,inning:state.inning||1,half:state.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now()});
   const st=state.playerGameStats[name]||(state.playerGameStats[name]={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,FO:0,IF:0,GO:0,SAC:0,SF:0,E:0,AB:0,PA:0});
   if(typeof st[code]!=="number") st[code]=0;
   st[code]++;
@@ -2571,5 +2585,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1732</div></body>
+<div class="dt-version">operate v2026.12.20-1742</div></body>
 </html>
