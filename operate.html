@@ -989,6 +989,10 @@ html,body{background:var(--dt-bg) !important}
 
 /* safe-area: avoid camera notch left */
 body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
+
+/* operate v1017 more left + bottom fit */
+body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom:18px !important}
+.stage{height:calc(100dvh - 18px) !important;transform:scaleY(0.94);transform-origin:top center}
 </style>
 </head>
 
@@ -2369,5 +2373,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1012</div></body>
+<div class="dt-version">operate v2026.12.20-1017</div></body>
 </html>
