@@ -993,6 +993,16 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
 /* operate v1017 more left + bottom fit */
 body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom:18px !important}
 .stage{height:calc(100dvh - 18px) !important;transform:scaleY(0.94);transform-origin:top center}
+
+/* operate v1022 layout redo: flex column, bp row fixed height inside viewport */
+.stage{height:100dvh !important;transform:none !important}
+.main-panel{display:flex !important;flex-direction:column;height:100dvh !important;padding:6px 10px 22px max(56px, env(safe-area-inset-left)) !important;box-sizing:border-box;gap:6px}
+.main-spacer{display:none !important}
+.bottom-row{flex:1 1 auto;min-height:0}
+.bp-row{flex:0 0 13vh;display:flex;gap:1.2vw;margin:0 !important}
+.bp-box{min-height:0 !important;height:100%;max-width:none !important}
+.bp-name{font-size:4.6vh !important}
+#dvGrid{height:110px !important;width:88px !important}
 </style>
 </head>
 
@@ -2373,5 +2383,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1017</div></body>
+<div class="dt-version">operate v2026.12.20-1022</div></body>
 </html>
