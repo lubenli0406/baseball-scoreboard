@@ -1036,6 +1036,13 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 .flash-btn{width:min(9vh,64px) !important;height:min(9vh,64px) !important;border-radius:50% !important;font-size:min(2.6vh,20px) !important;padding:0 !important;flex:0 0 auto}
 .timer-title-row{display:flex;gap:0.8vw;min-width:0}
 .game-title-box{min-width:0;overflow:hidden}
+
+/* operate v1057 smaller title/inning, bigger 9-grid */
+.game-title-box{font-size:2.2vh !important;padding:0.6vh 1.2vw !important}
+.inning-number{font-size:5vh !important}
+.half-indicator{width:5vh !important;height:5vh !important;font-size:3.4vh !important}
+.inning-box{padding:0.5vh 1.2vh !important}
+#dvGrid{width:150px !important;height:190px !important}
 </style>
 </head>
 
@@ -2416,5 +2423,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1055</div></body>
+<div class="dt-version">operate v2026.12.20-1057</div></body>
 </html>
