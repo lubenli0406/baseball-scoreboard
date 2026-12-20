@@ -1061,6 +1061,23 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
   #dvGrid{width:94px !important;max-height:119px}
   .bases-wrapper{margin-left:2vw !important}
 }
+
+/* v1725 my team + batting log */
+.team-name.my-team{outline:0.45vh solid #ff2d2d;outline-offset:2px;border-radius:1vh}
+.flash-btn.hit{background:linear-gradient(135deg,#1e3a8a,#0a1a3a);border:0.35vh solid #60a5fa}
+.flash-btn.error{background:linear-gradient(135deg,#713f12,#2a1a05);border:0.35vh solid #fbbf24}
+.flash-btn:disabled{opacity:.25;filter:grayscale(1)}
+.flash-btns{gap:0.6vh !important}
+.flash-btn{width:min(7.5vh,56px) !important;height:min(7.5vh,56px) !important;font-size:min(2.4vh,18px) !important}
+#eventSheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:9998;align-items:flex-end;justify-content:center}
+#eventSheet.show{display:flex}
+.event-sheet-card{background:#fff;color:#111;width:min(92vw,760px);border-radius:22px 22px 0 0;padding:18px 20px 26px;box-sizing:border-box}
+.event-sheet-head{display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:14px}
+.event-sheet-title{font-size:26px;font-weight:900}
+.event-sheet-close{position:absolute;right:0;width:38px;height:38px;border-radius:50%;border:0;background:#eef1f5;font-size:20px;cursor:pointer}
+.event-sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.event-sheet-grid button{padding:20px 6px;font-size:21px;font-weight:800;border:1.5px solid #d7dde6;border-radius:14px;background:#fff;cursor:pointer}
+.event-sheet-grid button:active{background:#e8eefc}
 </style>
 </head>
 
@@ -1209,6 +1226,8 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
           <div class="flash-btns">
             <button class="flash-btn walk" data-flash="walk">保送</button>
             <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
+            <button class="flash-btn hit" id="hitBtn" type="button">安打</button>
+            <button class="flash-btn error" id="errorBtn" type="button">誤</button>
           </div>
         </div>
         </div>
@@ -1300,7 +1319,10 @@ let state = {
   bp1Mode: "P",
   bp2Mode: "P",
   bp1Index: 0,
-  bp2Index: 0
+  bp2Index: 0,
+  myTeam: 0,
+  gameLog: [],
+  playerGameStats: {}
 };
 
 let gameSeconds = 0;
@@ -1528,6 +1550,9 @@ function normalizeSharedRoster(){
   if(!state.bp2Mode) state.bp2Mode="P";
   if(typeof state.bp1Index!=="number") state.bp1Index=0;
   if(typeof state.bp2Index!=="number") state.bp2Index=0;
+  if(typeof state.myTeam!=="number") state.myTeam=0;
+  if(!Array.isArray(state.gameLog)) state.gameLog=[];
+  if(!state.playerGameStats||typeof state.playerGameStats!=="object") state.playerGameStats={};
   const sharedRoster=Array.isArray(state.team1Roster)&&state.team1Roster.length
     ?state.team1Roster
     :(state.team2Roster||[]);
@@ -2110,6 +2135,11 @@ function renderAll(){
     __lastOuts = state.outs;
   }
 
+  document.getElementById("team1Name").classList.toggle("my-team",state.myTeam===1);
+  document.getElementById("team2Name").classList.toggle("my-team",state.myTeam===2);
+  const hb=document.getElementById("hitBtn"), eb=document.getElementById("errorBtn");
+  if(hb) hb.disabled=!isMyBatting();
+  if(eb) eb.disabled=!isMyBatting();
   renderGameTimer();
   renderRosters();
   renderBPBoxes();
@@ -2134,6 +2164,7 @@ function resetGameState(){
   state.bp2Index=0;
   state.bp1Mode="P";
   state.bp2Mode="B";
+  state.gameLog=[]; state.playerGameStats={};
   saveState();
   stopGameTimer();
   resetGameTimer();
@@ -2143,6 +2174,55 @@ function resetAll(){
   resetGameState();
 }
 
+
+/* ===== v1725 我的球隊與打擊記錄 ===== */
+function isMyBatting(){
+  if(state.myTeam===1) return state.half==="top";
+  if(state.myTeam===2) return state.half==="bot";
+  return false;
+}
+function currentBatterPlayer(){
+  const roster=state.team1Roster||[];
+  return roster.length?roster[state.bp2Index||0]:null;
+}
+function recordBattingEvent(code,label){
+  const p=currentBatterPlayer();
+  const name=p?(p.name||"-"):"-";
+  if(!Array.isArray(state.gameLog)) state.gameLog=[];
+  if(!state.playerGameStats) state.playerGameStats={};
+  state.gameLog.push({inning:state.inning||1,half:state.half,batter:name,order:p?(p.order||""):"",result:code,label:label,at:Date.now()});
+  const st=state.playerGameStats[name]||(state.playerGameStats[name]={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,E:0,AB:0,PA:0});
+  if(typeof st[code]==="number") st[code]++;
+  st.PA=(st.PA||0)+1;
+  if(["IFH","1B","2B","3B","HR","K","OUT","E"].includes(code)) st.AB=(st.AB||0)+1;
+}
+function advanceRunners(n,batterBase){
+  /* 跑者各進 n 壘；回本壘得分（我的隊） */
+  let runs=0,newBases=0;
+  [1,2,4].forEach((bit,i)=>{
+    if(state.bases&bit){ const dest=i+1+n; if(dest>=4) runs++; else newBases|=(1<<(dest-1)); }
+  });
+  if(batterBase>=4) runs++; else if(batterBase>=1) newBases|=(1<<(batterBase-1));
+  state.bases=newBases;
+  if(runs){ if(state.myTeam===1) state.score1+=runs; else if(state.myTeam===2) state.score2+=runs; }
+}
+function nextBatterResetCount(){
+  const roster=state.team1Roster||[];
+  if(roster.length) state.bp2Index=((state.bp2Index||0)+1)%roster.length;
+  state.balls=0; state.strikes=0;
+}
+function openEventSheet(title,options,onPick){
+  const sheet=document.getElementById("eventSheet");
+  document.getElementById("eventSheetTitle").textContent=title;
+  const grid=document.getElementById("eventSheetGrid");
+  grid.innerHTML="";
+  options.forEach(([code,label])=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=label;
+    b.addEventListener("click",()=>{ sheet.classList.remove("show"); onPick(code,label); });
+    grid.appendChild(b);
+  });
+  sheet.classList.add("show");
+}
 /* Bind */
 function bindEvents(){
   const orientationClose=document.getElementById("orientationClose");
@@ -2220,8 +2300,8 @@ function bindEvents(){
   addLongPress(t1NameEl, ()=> openTextOverlay("請輸入隊名", state.team1Name, (v)=>{ v=String(v||"").trim(); if(!v) return; state.team1Name=v; saveState(); renderAll(); }) );
   addLongPress(t2NameEl, ()=> openTextOverlay("請輸入隊名", state.team2Name, (v)=>{ v=String(v||"").trim(); if(!v) return; state.team2Name=v; saveState(); renderAll(); }) );
 
-  addTapHandler(t1NameEl, null, openTeamRosterEditor);
-  addTapHandler(t2NameEl, null, openTeamRosterEditor);
+  addTapHandler(t1NameEl, ()=>{ state.myTeam=1; saveState(); renderAll(); }, openTeamRosterEditor);
+  addTapHandler(t2NameEl, ()=>{ state.myTeam=2; saveState(); renderAll(); }, openTeamRosterEditor);
 
   addTapHandler(document.getElementById("team1ScoreArea"),
     ()=>{ state.score1++; saveState(); renderAll(); },
@@ -2259,6 +2339,7 @@ function bindEvents(){
         saveState(); renderAll(); return;
       }
       if(field==="outs" && delta>0 && state.outs>=2){
+        if(isMyBatting()) recordBattingEvent("OUT","出局");
         switchHalfInning();
         saveState(); renderAll(); return;
       }
@@ -2275,6 +2356,7 @@ function bindEvents(){
       }
       const next=Math.min(BSO_MAX[field], Math.max(0, (state[field]||0)+delta));
       if(next===state[field]) return;
+      if(field==="outs" && delta>0 && isMyBatting()) recordBattingEvent("OUT","出局");
       state[field]=next;
       if(field==="outs"){ state.balls=0; state.strikes=0; }
       saveState();
@@ -2357,19 +2439,54 @@ function bindEvents(){
       }
     }catch(err){}
   });
+  function doWalk(code,label){
+    if(code) recordBattingEvent(code,label);
+    /* 保送推進：擠壘（僅記錄模式） */
+    if(code && (state.bases&1)){ if(state.bases&2){ if(state.bases&4){ if(state.myTeam===1)state.score1++; else if(state.myTeam===2)state.score2++; } state.bases|=4; } state.bases|=2; }
+    if(code) state.bases|=1;
+    if(code) nextBatterResetCount(); else { state.balls=0; state.strikes=0; }
+    state.flashEvent={ kind:"walk", at:Date.now() };
+    saveState(); renderAll();
+  }
   document.querySelectorAll(".flash-btn[data-flash]").forEach(btn=>{
     btn.addEventListener("click",()=>{
       if(btn.dataset.flash==="walk"){
-        state.balls=0; state.strikes=0;
+        if(isMyBatting()) openEventSheet("四壞保送",[["BB","保送"],["HBP","觸身"],["IBB","故四"]],doWalk);
+        else doWalk(null);
       }else if(btn.dataset.flash==="strikeout"){
+        if(isMyBatting()) recordBattingEvent("K","三振");
         if(state.outs>=2) switchHalfInning();
         else { state.outs+=1; state.balls=0; state.strikes=0; }
+        if(isMyBatting()){ const r=state.team1Roster||[]; if(r.length) state.bp2Index=((state.bp2Index||0)+1)%r.length; }
+        state.flashEvent={ kind:"strikeout", at:Date.now() };
+        saveState(); renderAll();
       }
-      state.flashEvent={ kind:btn.dataset.flash, at:Date.now() };
-      saveState();
-      renderAll();
     });
   });
+  const hitBtn=document.getElementById("hitBtn");
+  if(hitBtn) hitBtn.addEventListener("click",()=>{
+    if(!isMyBatting()) return;
+    openEventSheet("安打",[["IFH","內野安打"],["1B","一安"],["2B","二安"],["3B","三安"],["HR","全壘打"]],(code,label)=>{
+      recordBattingEvent(code,label);
+      const n=code==="HR"?4:code==="3B"?3:code==="2B"?2:1;
+      advanceRunners(n,n);
+      nextBatterResetCount();
+      state.flashEvent={ kind:"hit", at:Date.now() };
+      saveState(); renderAll();
+    });
+  });
+  const errorBtn=document.getElementById("errorBtn");
+  if(errorBtn) errorBtn.addEventListener("click",()=>{
+    if(!isMyBatting()) return;
+    recordBattingEvent("E","失誤");
+    advanceRunners(1,1);
+    nextBatterResetCount();
+    saveState(); renderAll();
+  });
+  const sheetClose=document.getElementById("eventSheetClose");
+  if(sheetClose) sheetClose.addEventListener("click",()=>document.getElementById("eventSheet").classList.remove("show"));
+  const sheetEl=document.getElementById("eventSheet");
+  if(sheetEl) sheetEl.addEventListener("click",e=>{ if(e.target===sheetEl) sheetEl.classList.remove("show"); });
 
   const gameTimerEl=document.getElementById("gameTimer");
   addTapHandler(gameTimerEl,
@@ -2441,5 +2558,6 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1105</div></body>
+<div id="eventSheet"><div class="event-sheet-card"><div class="event-sheet-head"><div class="event-sheet-title" id="eventSheetTitle"></div><button class="event-sheet-close" id="eventSheetClose" type="button">✕</button></div><div class="event-sheet-grid" id="eventSheetGrid"></div></div></div>
+<div class="dt-version">operate v2026.12.20-1725</div></body>
 </html>
