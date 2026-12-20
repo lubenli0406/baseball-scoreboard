@@ -983,7 +983,7 @@ html,body{background:var(--dt-bg) !important}
 /* safe-area: avoid camera notch left */
 body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:max(12px, env(safe-area-inset-right)) !important;box-sizing:border-box}
 
-/* v2026.12.20-1028 layout redo: flex column skeleton (like operate v1022) */
+/* v2026.12.20-1050 layout redo: flex column skeleton (like operate v1022) */
 .stage{height:100dvh !important;transform:none !important}
 .bar{height:100dvh !important;padding:0 !important}
 .main-panel{display:flex !important;flex-direction:column;height:100dvh !important;box-sizing:border-box;gap:6px;padding:6px 10px 22px max(56px, env(safe-area-inset-left)) !important}
@@ -992,6 +992,19 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
 .bottom-row{flex:1 1 auto;min-height:0}
 .bp-row{flex:0 0 13vh;display:flex;gap:1.2vw;margin:0 !important;padding:0 !important}
 .bp-box{min-height:0 !important;height:100%;max-width:none !important}
+
+/* v1050 bases not overlap BSO */
+.center-block{padding-left:0 !important;gap:1.5vw !important;flex:1.15 !important;min-width:0}
+.right-block{flex:1 !important;min-width:0}
+.bases-wrapper{width:25vh !important;height:20.5vh !important;flex:0 0 auto}
+.base{width:8.5vh !important;height:8.5vh !important}
+.osb-block{gap:1vw !important;min-width:0}
+
+/* v1050b osb fits right block */
+.osb-unit{gap:0.5vw !important;padding:0.6vh 0.9vh !important;min-width:0}
+.osb-letter{font-size:4.4vh !important}
+.light{width:3.6vh !important;height:3.6vh !important}
+.osb-lights{gap:0.5vw !important}
 </style>
 </head>
 
@@ -2269,5 +2282,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">index v2026.12.20-1028</div></body>
+<div class="dt-version">index v2026.12.20-1050</div></body>
 </html>

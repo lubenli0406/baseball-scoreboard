@@ -1003,6 +1003,25 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 .bp-box{min-height:0 !important;height:100%;max-width:none !important}
 .bp-name{font-size:4.6vh !important}
 #dvGrid{height:110px !important;width:88px !important}
+
+/* v1050 operate no overlap, left column complete */
+.bottom-row{gap:1vw !important}
+.center-block{flex:1.05 !important;gap:1vw !important;min-width:0;justify-content:flex-start !important}
+.right-block{flex:1.45 !important;min-width:0}
+.inning-col{flex:0 0 17vh;width:17vh;gap:0.7vh !important}
+.sz-reset-btn{width:100%;font-size:2.2vh !important;padding:0.7vh 0.4vh !important;white-space:nowrap}
+#dvGrid{width:72px !important;height:92px !important}
+.bases-wrapper{width:17vh !important;height:14vh !important;transform:none !important;flex:0 0 auto;align-self:center}
+.base{width:6vh !important;height:6vh !important}
+.osb-block{gap:0.8vw !important;min-width:0;flex-wrap:nowrap}
+.osb-unit{gap:0.4vw !important;padding:0.6vh 0.8vh !important;min-width:0;flex:0 1 auto}
+.bso-btn{width:5.2vh !important;height:5.2vh !important;min-width:34px;min-height:34px;flex:0 0 auto}
+.osb-letter{font-size:4.2vh !important}
+.flash-btns{flex:0 0 auto}
+
+/* v1050c flash buttons not cover O+ */
+.flash-btn{width:9vh !important;height:9vh !important;font-size:2.6vh !important}
+.osb-block{padding-right:1vw}
 </style>
 </head>
 
@@ -2383,5 +2402,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1022</div></body>
+<div class="dt-version">operate v2026.12.20-1050</div></body>
 </html>

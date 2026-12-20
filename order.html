@@ -103,5 +103,11 @@ firebase.database().ref("scoreboard/state").on("value",snapshot=>{document.getEl
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">order v2026.12.20-1012</div></body>
+
+<script>
+function requestFullscreenSafe(target){try{const el=target||document.documentElement;const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;if(fn)fn.call(el);}catch(e){}}
+document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
+let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
+</script>
+<div class="dt-version">order v2026.12.20-1050</div></body>
 </html>
