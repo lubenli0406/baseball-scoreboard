@@ -1081,7 +1081,6 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 
 /* operate v1742 reset bottom-left + batting history */
 .reset-badge{top:auto !important;bottom:26px !important;left:max(56px, env(safe-area-inset-left)) !important}
-.bp-history{font-size:2vh;color:#8ec9ee;white-space:nowrap;overflow-x:auto;max-width:34vw;flex:0 1 auto}
 </style>
 </head>
 
@@ -1252,7 +1251,7 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
           <div id="bp2ArrowUp" class="bp-arrow">▲</div>
           <div class="bp-main">
             <div id="bp2Label" class="bp-label">打者</div>
-            <div id="bp2Name" class="bp-name">-</div><div id="bpHistory" class="bp-history"></div>
+            <div id="bp2Name" class="bp-name">-</div>
           </div>
           <div id="bp2ArrowDown" class="bp-arrow">▼</div>
         </div>
@@ -1874,9 +1873,6 @@ function renderBPBoxes(){
     bp2Label.textContent="打者";
     const player=roster.length?roster[state.bp2Index||0]:null;
     bp2Name.textContent=formatBatterText(player);
-    const _h=document.getElementById("bpHistory");
-    if(_h){ const _map={IFH:"安","1B":"安","2B":"二","3B":"三",HR:"全",K:"振",BB:"保",HBP:"觸",IBB:"故",E:"誤",FO:"飛",IF:"內",GO:"滾",SAC:"犧",SF:"犧",OUT:"出"};
-      _h.textContent=(state.gameLog||[]).map((e,i)=>(i+1)+":"+(_map[e.result]||e.result)).join(" "); }
     bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
   }
   const bp1Label=document.getElementById("bp1Label");
@@ -2585,5 +2581,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1742</div></body>
+<div class="dt-version">operate v2026.12.20-1745</div></body>
 </html>
