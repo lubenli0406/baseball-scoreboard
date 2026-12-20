@@ -967,6 +967,18 @@
   .bp-row{ align-items:center !important; }
   .bp-box{ min-height:15vh !important; }
   .bp-name{ font-size:8vh !important; }
+
+/* design_taste 2026-12-20 unified palette */
+:root{--dt-bg:#071633;--dt-panel:#0a1f44;--dt-block:#0d2a5c;--dt-accent:#ff7a1a;--dt-light:#8ec9ee;--dt-unlit:#222b3b;--dt-on:#ffe600}
+html,body{background:var(--dt-bg) !important}
+.team-name{white-space:nowrap;overflow:hidden}
+.bp-name{white-space:nowrap;min-width:0;font-size:clamp(18px,4.2vh,64px) !important}
+.bp-box{min-width:0;overflow:hidden}
+.score-box{background:var(--dt-accent) !important;color:#fff !important;border-radius:1.2vh}
+.base{background:var(--dt-unlit) !important}
+.base.on,.base.active{background:var(--dt-on) !important}
+.dt-version{position:fixed;right:8px;bottom:4px;font-size:11px;color:#8aa0c0;z-index:9999;pointer-events:none;font-family:sans-serif}
+.bp-arrow{flex:0 0 auto}.bp-main{min-width:0;flex:1 1 auto}.team-name{font-size:clamp(20px,5.2vh,72px) !important}
 </style>
 </head>
 
@@ -2244,5 +2256,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-</body>
+<div class="dt-version">index v2026.12.20-1000</div></body>
 </html>

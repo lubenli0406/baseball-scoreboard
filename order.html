@@ -28,7 +28,18 @@
   .player.pitcher{border-style:dashed;border-color:rgba(120,190,255,.65);background:rgba(8,45,95,.85)}
   .gameinfo{color:var(--white);font-size:clamp(15px,2.6vh,22px);font-weight:800;white-space:nowrap}
   .gameinfo .sep{color:var(--muted);font-weight:400;margin:0 .4em}
-</style>
+
+/* design_taste 2026-12-20 unified palette */
+:root{--dt-bg:#071633;--dt-panel:#0a1f44;--dt-block:#0d2a5c;--dt-accent:#ff7a1a;--dt-light:#8ec9ee;--dt-unlit:#222b3b;--dt-on:#ffe600}
+html,body{background:var(--dt-bg) !important}
+.team-name{white-space:nowrap;overflow:hidden}
+.bp-name{white-space:nowrap;min-width:0;font-size:clamp(18px,4.2vh,64px) !important}
+.bp-box{min-width:0;overflow:hidden}
+.score-box{background:var(--dt-accent) !important;color:#fff !important;border-radius:1.2vh}
+.base{background:var(--dt-unlit) !important}
+.base.on,.base.active{background:var(--dt-on) !important}
+.dt-version{position:fixed;right:8px;bottom:4px;font-size:11px;color:#8aa0c0;z-index:9999;pointer-events:none;font-family:sans-serif}
+body{background:radial-gradient(circle at 50% 0%,#123a7a,#071633 62%) !important}</style>
 </head>
 <body>
 <main class="app">
@@ -89,5 +100,5 @@ firebase.database().ref("scoreboard/state").on("value",snapshot=>{document.getEl
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-</body>
+<div class="dt-version">order v2026.12.20-1000</div></body>
 </html>
