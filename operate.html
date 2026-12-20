@@ -1047,6 +1047,20 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 /* operate v1100 bases right, title smaller */
 .bases-wrapper{margin-left:6vw !important}
 .game-title-box{font-size:1.8vh !important;max-width:18vw !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* operate v1105 responsive grid/bases: no overlap on iPad or phone landscape */
+.inning-col{flex:0 0 clamp(104px,20vh,160px) !important;width:clamp(104px,20vh,160px) !important}
+#dvGrid{width:min(150px,100%) !important;height:auto !important;aspect-ratio:150/190;max-height:190px}
+.bases-wrapper{margin-left:3vw !important}
+@media (max-height:560px){
+  .inning-col{flex-basis:96px !important;width:96px !important;gap:0.5vh !important}
+  .inning-number{font-size:4vh !important}
+  .half-indicator{width:4vh !important;height:4vh !important;font-size:2.8vh !important}
+  .inning-box{padding:0.3vh 0.8vh !important}
+  .sz-reset-btn{font-size:2vh !important;padding:0.45vh 0.3vh !important}
+  #dvGrid{width:94px !important;max-height:119px}
+  .bases-wrapper{margin-left:2vw !important}
+}
 </style>
 </head>
 
@@ -2427,5 +2441,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-1100</div></body>
+<div class="dt-version">operate v2026.12.20-1105</div></body>
 </html>
