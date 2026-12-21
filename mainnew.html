@@ -1351,6 +1351,39 @@ input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !impo
 #szTitle{color:var(--ps-link) !important;font-weight:600 !important;letter-spacing:.14em}
 #szCount{color:var(--ps-body) !important}
 .hist-chip{border-radius:var(--ps-r-full) !important;font-weight:700 !important}
+
+/* ===== v2026.12.21-2100 small livestream box (<=900px, e.g. 590x332 corner overlay):
+   no notch in stream box, reclaim 56px safe margin; shrink inning pill / BSO /
+   bases / chips so nothing overlaps. Large sizes untouched. ===== */
+@media (max-width:900px){
+ body{padding-left:2px !important;padding-right:2px !important}
+ .stage{padding-left:calc(30vw + 2px) !important}
+ #szPanel{left:2px !important}
+ .main-panel{height:calc(100dvh - 16px) !important;gap:0.6vh !important;padding:4px 6px 0 6px !important}
+ #szVersion{font-size:9px !important;bottom:1px !important}
+ #szTitle{font-size:3.4vh !important}
+ #szCount{font-size:3vh !important}
+ .bottom-row{grid-template-columns:17% 83% !important;padding:0 6px !important}
+ .center-block{min-width:0 !important}
+ .inning-box{max-width:100% !important;padding:2px 7px !important;gap:3px !important}
+ .inning-number{font-size:44cqh !important}
+ .half-indicator{width:3vh !important;height:3vh !important;font-size:2vh !important;flex:0 0 auto !important}
+ .right-block{min-width:0 !important}
+ .osb-block{gap:6px !important;justify-content:space-between !important;width:100% !important}
+ .osb-unit{padding:2px 4px !important;gap:4px !important;min-width:0 !important}
+ .osb-letter{font-size:38cqh !important}
+ .osb-lights{gap:4px !important}
+ .light{width:4.4vh !important;height:4.4vh !important;flex:0 0 auto !important}
+ .base{width:7.6vh !important;height:7.6vh !important}
+ #base2{top:8% !important}
+ #base1{bottom:10% !important;right:9% !important}
+ #base3{bottom:10% !important;left:9% !important}
+ .bp-history{gap:4px !important}
+ .hist-chip{font-size:min(var(--chip-size,22cqh),19cqh) !important;padding:0.32em 0.45em !important}
+ #bp2Name{font-size:36cqh !important}
+ .bp-name{font-size:36cqh !important}
+ .bp-label{font-size:24cqh !important}
+}
 </style>
 </head>
 
@@ -1410,7 +1443,7 @@ input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !impo
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2035</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2100</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
