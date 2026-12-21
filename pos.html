@@ -170,6 +170,28 @@ html,body,#viewport,#stage{background:#000 !important}
 #resetBtn{border-color:#f87171 !important}
 #tools button:active{background:var(--blk-inning) !important;border-color:#fb923c !important}
 .dt-version{color:rgba(255,255,255,.55) !important}
+
+/* ===== v2026.12.21-2250 fit 1920x1080 broadcast frame, no top/bottom crop =====
+   Stage was 4:3 filling the height; in the 16:9 stream it got fill-cropped
+   top/bottom (catcher capsule cut). Stage is now 16:9, contain-fit inside the
+   viewport with an 8px margin on every side (100dvh/100dvw minus 16px), so the
+   title board, field image and all nine capsules stay inside the frame.
+   Capsule left/top percentages are unchanged and scale with the container;
+   capsule font is sized by container height (cqh) so capsules keep their
+   old proportion of the frame height instead of growing with the wider stage. */
+#stage{
+  width:min(calc(100vw - 16px), calc((100vh - 16px) * 16 / 9));
+  height:min(calc(100vh - 16px), calc((100vw - 16px) * 9 / 16));
+  width:min(calc(100dvw - 16px), calc((100dvh - 16px) * 16 / 9));
+  height:min(calc(100dvh - 16px), calc((100dvw - 16px) * 9 / 16));
+  aspect-ratio:16/9;
+}
+#field{object-fit:contain}
+.player{font-size:clamp(14px, 3.7cqh, 44px)}
+/* pull the infield capsules apart a little (SS/2B vs P overlapped) */
+.player[data-pos="SS"]{transform:translate(-50%,-50%) translate(-0.5cqw,-0.6cqh)}
+.player[data-pos="2B"]{transform:translate(-50%,-50%) translate(0.8cqw,-1cqh)}
+.player[data-pos="P"]{transform:translate(-50%,-50%) translateY(1.8cqh)}
 </style>
 </head>
 
@@ -469,5 +491,5 @@ initFirebase();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">pos v2026.12.21-2155</div></body>
+<div class="dt-version">pos v2026.12.21-2250</div></body>
 </html>

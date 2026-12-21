@@ -196,6 +196,36 @@ html,body{background:linear-gradient(180deg,var(--ct-canvas) 0%,var(--ct-canvas-
 .player.pitcher{background:#ede9fe !important;border:1px dashed #7c3aed !important}
 .empty{color:#dbe7f2 !important;border:1px dashed #5b7a94 !important;background:rgba(255,255,255,.06) !important}
 .dt-version{color:rgba(219,231,242,.7) !important}
+
+/* ===== v2026.12.21-2250 fit 1920x1080: vertical safe margins, title one line =====
+   Director source may scale/crop a few percent, so keep title card and 9th
+   row well inside the frame. Column capped at 1152px (=60vw at 1920) but
+   allowed to widen on narrower screens so head/rows are not squeezed. */
+.app{width:min(1152px,96%) !important;height:100dvh !important;
+ padding:clamp(14px,4.2vh,48px) clamp(6px,2vw,40px) !important}
+.head{flex-wrap:nowrap !important;align-items:center !important;column-gap:14px;
+ margin-bottom:clamp(6px,1.2vh,14px) !important;
+ padding:clamp(6px,1vh,12px) clamp(10px,1.2vw,24px) !important}
+.head>div:first-child{flex:none;min-width:0}
+.eyebrow{font-size:clamp(10px,1.6vh,15px) !important;white-space:nowrap}
+.title{font-size:clamp(20px,4.4vh,38px) !important;line-height:1.12 !important;
+ white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis}
+.gameinfo{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(13px,2.4vh,22px) !important}
+.status{flex:none;white-space:nowrap;font-size:clamp(11px,1.7vh,15px) !important;padding-bottom:0 !important}
+.list{gap:clamp(4px,.9vh,10px) !important}
+.order{font-size:clamp(14px,3.8vh,25px) !important}
+.number{font-size:clamp(13px,3.6vh,23px) !important}
+.name{font-size:clamp(14px,4.2vh,27px) !important}
+.pos{font-size:clamp(14px,4.2vh,28px) !important}
+@media (max-width:700px){
+ .title{font-size:18px !important}
+ .gameinfo{font-size:13px !important}
+ .status{font-size:12px !important}
+ .eyebrow{font-size:10px !important}
+ .head{column-gap:8px}
+ .player{padding:0 8px !important;column-gap:6px !important}
+}
 </style>
 </head>
 <body>
@@ -263,5 +293,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2235</div></body>
+<div class="dt-version">order v2026.12.21-2250</div></body>
 </html>
