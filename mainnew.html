@@ -1492,7 +1492,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2130</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2145</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2172,12 +2172,26 @@ function renderRosters(){
   }
 }
 
+/* v2026.12.21-2145 守位代號 + 投手背號（顯示用，不改儲存資料） */
+function posCode(pos){
+  if(!pos) return "";
+  const p=String(pos).trim();
+  const map={"投手":"P","投":"P","捕手":"C","捕":"C","一壘":"1B","一壘手":"1B","二壘":"2B","二壘手":"2B","三壘":"3B","三壘手":"3B","游擊":"SS","游擊手":"SS","左外野":"LF","左外":"LF","中外野":"CF","中外":"CF","右外野":"RF","右外":"RF","指定打擊":"DH","指打":"DH"};
+  return map[p]||p;
+}
+function pitcherText(){
+  const name=state.team1Pitcher||"";
+  if(!name) return "-";
+  if(/^\d+\s/.test(name)) return name;
+  const hit=(state.gameRoster||[]).find(p=>p&&p.name===name&&p.number);
+  return hit?hit.number+" "+name:name;
+}
 function formatBatterText(player){
   if(!player) return "-";
   const parts=[];
   if(player.order) parts.push(player.order);
   if(player.name) parts.push(player.name);
-  if(player.pos) parts.push(player.pos);
+  if(player.pos) parts.push(posCode(player.pos));
   return parts.join(" ")||"-";
 }
 function clampBPIndex(teamNo){
@@ -2240,7 +2254,7 @@ function renderBPBoxes(){
   const bp1Label=document.getElementById("bp1Label");
   const bp1Name=document.getElementById("bp1Name");
   if(bp1Label) bp1Label.textContent="投手";
-  if(bp1Name) bp1Name.textContent=state.team1Pitcher||"-";
+  if(bp1Name) bp1Name.textContent=pitcherText();
 }
 function moveBatter(teamNo,delta){
   const roster=state.team1Roster||[];
