@@ -1096,6 +1096,82 @@ body{padding-left:max(56px, env(safe-area-inset-left)) !important;padding-bottom
 #recordToast{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);z-index:9999;display:none;align-items:center;gap:14px;background:rgba(5,15,35,.95);border:2px solid #4ade80;color:#fff;border-radius:999px;padding:10px 18px;font-size:20px;font-weight:800;box-shadow:0 4px 24px rgba(0,0,0,.6)}
 #recordToast.show{display:flex}
 #recordToast button{background:#ff7a1a;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:18px;font-weight:900;cursor:pointer}
+
+/* ===== PlayStation brand appearance v2026.12.21-2035 (awesome_design_md: playstation) =====
+   Tokens exact from DESIGN.md: canvas-dark #000000, surface-dark-elevated #121314,
+   surface-dark-card #181818, charcoal #1f2024, primary #0070d1, primary-pressed #0064b7,
+   primary-active #004d8d, on-primary/on-dark #ffffff, link-dark #53b1ff,
+   body-dark rgba(255,255,255,.7), mute-dark rgba(229,229,229,.55),
+   hairline-dark rgba(229,229,229,.2), rounded md 8px / sm 4px / full 9999px.
+   Flat on canvas, no resting shadows, no chrome gradients. Semantic B/S/O, bases,
+   result chips/buttons, my-team red outline keep functional colors.
+   MWG guide dark-mode-toggle: broadcast pages intentionally pin dark scheme. */
+:root{color-scheme:dark;
+ --ps-canvas:#000000;--ps-elevated:#121314;--ps-card:#181818;--ps-charcoal:#1f2024;
+ --ps-primary:#0070d1;--ps-pressed:#0064b7;--ps-active:#004d8d;--ps-on:#ffffff;
+ --ps-link:#53b1ff;--ps-body:rgba(255,255,255,.7);--ps-mute:rgba(229,229,229,.55);
+ --ps-hairline:rgba(229,229,229,.2);--ps-r-md:8px;--ps-r-sm:4px;--ps-r-full:9999px;
+ --ps-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,Helvetica,sans-serif}
+html,body{background:var(--ps-canvas) !important;color:var(--ps-on);font-family:var(--ps-font) !important;letter-spacing:.1px}
+button{font-family:var(--ps-font) !important;font-weight:700;letter-spacing:.45px}
+
+.stage,.bar,.main-panel{background:var(--ps-canvas) !important}
+.team1-block,.team2-block{background:var(--ps-card) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.team1-block{box-shadow:inset .6vh 0 0 var(--ps-primary) !important}
+.team2-block{box-shadow:inset .6vh 0 0 var(--ps-link) !important}
+.team-name,.team2-name{color:var(--ps-on) !important;font-weight:700 !important;letter-spacing:.1px;text-shadow:none !important}
+.score-box{background:var(--ps-primary) !important;color:var(--ps-on) !important;border:1px solid var(--ps-primary) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.score-number{color:var(--ps-on) !important;font-weight:700 !important;letter-spacing:-.1px;text-shadow:none !important}
+.bp-box{background:var(--ps-card) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.bp-box.mode-batter{border-color:var(--ps-primary) !important;box-shadow:inset .6vh 0 0 var(--ps-primary) !important}
+.bp-box.mode-pitcher{border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.bp-label{color:var(--ps-link) !important;font-weight:600 !important;letter-spacing:.14em}
+.bp-name{color:var(--ps-on) !important;font-weight:700 !important;text-shadow:none !important}
+.bp-arrow{color:var(--ps-mute) !important}
+.bottom-row{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.bases-wrapper{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.base{background:var(--ps-charcoal) !important;border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
+.inning-box{background:var(--ps-primary) !important;color:var(--ps-on) !important;border:1px solid var(--ps-primary) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.inning-number{color:var(--ps-on) !important;font-weight:700 !important;text-shadow:none !important}
+.half-indicator{color:var(--ps-on) !important;border-color:rgba(255,255,255,.55) !important;background:transparent !important}
+.half-indicator.bot{color:#ffdc5c !important;border-color:#ffdc5c !important}
+.osb-unit{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+.osb-letter{color:var(--ps-on) !important;font-weight:700 !important}
+.osb-count{color:var(--ps-on) !important;font-weight:700 !important}
+.light{background:var(--ps-charcoal) !important;border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.light.on-ball{background:#22c55e !important;border-color:#4ade80 !important}
+.light.on-strike{background:#facc15 !important;border-color:#fde047 !important}
+.light.on-out{background:#ef4444 !important;border-color:#f87171 !important}
+.game-box,.game-title-box{background:var(--ps-elevated) !important;color:var(--ps-body) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+#gameTimer,.pitch-clock{color:var(--ps-on) !important;font-weight:300 !important;letter-spacing:.1px;text-shadow:none !important}
+.roster-panel{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important;color:var(--ps-on)}
+.btn{background:transparent !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.btn.primary{background:var(--ps-primary) !important;border-color:var(--ps-primary) !important;color:var(--ps-on) !important}
+.btn:active{background:var(--ps-pressed) !important}
+input,textarea,select{background:var(--ps-card) !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-sm) !important;font-family:var(--ps-font) !important}
+input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !important;outline:none !important}
+.dt-version,#szVersion{color:var(--ps-mute) !important;font-family:var(--ps-font) !important}
+
+.bases-wrapper{background:transparent !important;border-color:transparent !important}
+.bso-btn{background:var(--ps-primary) !important;color:var(--ps-on) !important;border:1px solid var(--ps-primary) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.bso-btn[data-delta="-1"]{background:transparent !important;border-color:var(--ps-hairline) !important;color:var(--ps-on) !important}
+.bso-btn:active{background:var(--ps-pressed) !important}
+.bso-btn[data-delta="-1"]:active{background:var(--ps-active) !important}
+.flash-btn{border-radius:var(--ps-r-full) !important;font-weight:700 !important;letter-spacing:.45px;box-shadow:none !important}
+.sz-reset-btn{background:transparent !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.sz-reset-btn:active{background:var(--ps-pressed) !important;border-color:var(--ps-pressed) !important}
+#dvGrid{border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important}
+.reset-badge{background:rgba(0,0,0,.75) !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.roster-toggle{background:rgba(0,0,0,.68) !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important}
+.team1-block.my-team,.team2-block.my-team{outline:.5vh solid #ff2d2d !important;outline-offset:2px}
+.event-sheet-card{background:#ffffff !important;color:#000000 !important;border-radius:16px 16px 0 0 !important;box-shadow:none !important}
+.event-sheet-grid button{background:#ffffff !important;color:#000000 !important;border:1px solid #cccccc !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.event-sheet-grid button:active{background:var(--ps-primary) !important;color:var(--ps-on) !important;border-color:var(--ps-primary) !important}
+.event-sheet-close{background:#f3f3f3 !important;color:#000000 !important;border-radius:var(--ps-r-full) !important}
+#recordToast{background:var(--ps-elevated) !important;border:1px solid var(--ps-primary) !important;color:var(--ps-on) !important;border-radius:var(--ps-r-full) !important;box-shadow:0 4px 12px rgba(0,0,0,.16) !important}
+#recordToast button{background:var(--ps-primary) !important;color:var(--ps-on) !important;border-radius:var(--ps-r-full) !important}
+#recordToast button:active{background:var(--ps-pressed) !important}
 </style>
 </head>
 
@@ -2630,5 +2706,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.20-2025</div></body>
+<div class="dt-version">operate v2026.12.21-2035</div></body>
 </html>

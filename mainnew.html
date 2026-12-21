@@ -1290,6 +1290,67 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
 .bases-wrapper{background:#0d2a5c !important}
 .base{background:#222b3b !important;border-color:#8a97a8 !important}
 .base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
+
+/* ===== PlayStation brand appearance v2026.12.21-2035 (awesome_design_md: playstation) =====
+   Tokens exact from DESIGN.md: canvas-dark #000000, surface-dark-elevated #121314,
+   surface-dark-card #181818, charcoal #1f2024, primary #0070d1, primary-pressed #0064b7,
+   primary-active #004d8d, on-primary/on-dark #ffffff, link-dark #53b1ff,
+   body-dark rgba(255,255,255,.7), mute-dark rgba(229,229,229,.55),
+   hairline-dark rgba(229,229,229,.2), rounded md 8px / sm 4px / full 9999px.
+   Flat on canvas, no resting shadows, no chrome gradients. Semantic B/S/O, bases,
+   result chips/buttons, my-team red outline keep functional colors.
+   MWG guide dark-mode-toggle: broadcast pages intentionally pin dark scheme. */
+:root{color-scheme:dark;
+ --ps-canvas:#000000;--ps-elevated:#121314;--ps-card:#181818;--ps-charcoal:#1f2024;
+ --ps-primary:#0070d1;--ps-pressed:#0064b7;--ps-active:#004d8d;--ps-on:#ffffff;
+ --ps-link:#53b1ff;--ps-body:rgba(255,255,255,.7);--ps-mute:rgba(229,229,229,.55);
+ --ps-hairline:rgba(229,229,229,.2);--ps-r-md:8px;--ps-r-sm:4px;--ps-r-full:9999px;
+ --ps-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,Helvetica,sans-serif}
+html,body{background:var(--ps-canvas) !important;color:var(--ps-on);font-family:var(--ps-font) !important;letter-spacing:.1px}
+button{font-family:var(--ps-font) !important;font-weight:700;letter-spacing:.45px}
+
+.stage,.bar,.main-panel{background:var(--ps-canvas) !important}
+.team1-block,.team2-block{background:var(--ps-card) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.team1-block{box-shadow:inset .6vh 0 0 var(--ps-primary) !important}
+.team2-block{box-shadow:inset .6vh 0 0 var(--ps-link) !important}
+.team-name,.team2-name{color:var(--ps-on) !important;font-weight:700 !important;letter-spacing:.1px;text-shadow:none !important}
+.score-box{background:var(--ps-primary) !important;color:var(--ps-on) !important;border:1px solid var(--ps-primary) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.score-number{color:var(--ps-on) !important;font-weight:700 !important;letter-spacing:-.1px;text-shadow:none !important}
+.bp-box{background:var(--ps-card) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.bp-box.mode-batter{border-color:var(--ps-primary) !important;box-shadow:inset .6vh 0 0 var(--ps-primary) !important}
+.bp-box.mode-pitcher{border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.bp-label{color:var(--ps-link) !important;font-weight:600 !important;letter-spacing:.14em}
+.bp-name{color:var(--ps-on) !important;font-weight:700 !important;text-shadow:none !important}
+.bp-arrow{color:var(--ps-mute) !important}
+.bottom-row{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.bases-wrapper{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important}
+.base{background:var(--ps-charcoal) !important;border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
+.inning-box{background:var(--ps-primary) !important;color:var(--ps-on) !important;border:1px solid var(--ps-primary) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.inning-number{color:var(--ps-on) !important;font-weight:700 !important;text-shadow:none !important}
+.half-indicator{color:var(--ps-on) !important;border-color:rgba(255,255,255,.55) !important;background:transparent !important}
+.half-indicator.bot{color:#ffdc5c !important;border-color:#ffdc5c !important}
+.osb-unit{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+.osb-letter{color:var(--ps-on) !important;font-weight:700 !important}
+.osb-count{color:var(--ps-on) !important;font-weight:700 !important}
+.light{background:var(--ps-charcoal) !important;border-color:var(--ps-hairline) !important;box-shadow:none !important}
+.light.on-ball{background:#22c55e !important;border-color:#4ade80 !important}
+.light.on-strike{background:#facc15 !important;border-color:#fde047 !important}
+.light.on-out{background:#ef4444 !important;border-color:#f87171 !important}
+.game-box,.game-title-box{background:var(--ps-elevated) !important;color:var(--ps-body) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+#gameTimer,.pitch-clock{color:var(--ps-on) !important;font-weight:300 !important;letter-spacing:.1px;text-shadow:none !important}
+.roster-panel{background:var(--ps-elevated) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important;box-shadow:none !important;color:var(--ps-on)}
+.btn{background:transparent !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-full) !important;box-shadow:none !important}
+.btn.primary{background:var(--ps-primary) !important;border-color:var(--ps-primary) !important;color:var(--ps-on) !important}
+.btn:active{background:var(--ps-pressed) !important}
+input,textarea,select{background:var(--ps-card) !important;color:var(--ps-on) !important;border:1px solid var(--ps-hairline) !important;border-radius:var(--ps-r-sm) !important;font-family:var(--ps-font) !important}
+input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !important;outline:none !important}
+.dt-version,#szVersion{color:var(--ps-mute) !important;font-family:var(--ps-font) !important}
+
+#szPanel{background:var(--ps-canvas) !important;border-right:1px solid var(--ps-hairline) !important;box-shadow:none !important}
+#szTitle{color:var(--ps-link) !important;font-weight:600 !important;letter-spacing:.14em}
+#szCount{color:var(--ps-body) !important}
+.hist-chip{border-radius:var(--ps-r-full) !important;font-weight:700 !important}
 </style>
 </head>
 
@@ -1349,7 +1410,7 @@ body{padding-left:max(28px, env(safe-area-inset-left)) !important;padding-right:
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.20-2025</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2035</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
