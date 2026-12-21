@@ -211,6 +211,24 @@ html,body,#viewport,#stage{background:#000 !important}
 #tools{position:fixed;right:12px;top:8px;z-index:60}
 /* keep 2B/P capsules clear at short heights after the stage shrink */
 .player[data-pos="P"]{transform:translate(-50%,-50%) translateY(2.6cqh)}
+
+/* ===== v2026.12.21-2320 much taller black top band =====
+   v2305's band was too thin to read as a move: buttons hugged the field
+   image's top edge. The band is now clamp(56px,8dvh,88px), the stage drops
+   and shrinks below it, and the three controls are vertically centred in
+   the band with >=12px clearance above the stage at every size. */
+:root{--pos-topbar:clamp(56px,8dvh,88px)}
+#viewport{padding:var(--pos-topbar) 0 8px}
+#stage{
+  width:min(calc(100vw - 16px), calc((100vh - var(--pos-topbar) - 8px) * 16 / 9));
+  height:min(calc(100vh - var(--pos-topbar) - 8px), calc((100vw - 16px) * 9 / 16));
+  width:min(calc(100dvw - 16px), calc((100dvh - var(--pos-topbar) - 8px) * 16 / 9));
+  height:min(calc(100dvh - var(--pos-topbar) - 8px), calc((100dvw - 16px) * 9 / 16));
+}
+#connStatus{top:calc(var(--pos-topbar) / 2);transform:translateY(-50%);
+  font-size:clamp(13px,1.9dvh,20px);line-height:1.25;padding:.42em .95em}
+#tools{top:calc(var(--pos-topbar) / 2);transform:translateY(-50%)}
+#tools button{font-size:clamp(13px,1.9dvh,20px);line-height:1.25;padding:.42em .95em}
 </style>
 </head>
 
@@ -510,5 +528,5 @@ initFirebase();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">pos v2026.12.21-2305</div></body>
+<div class="dt-version">pos v2026.12.21-2320</div></body>
 </html>

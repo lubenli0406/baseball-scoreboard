@@ -247,6 +247,37 @@ body{padding:0 !important}
  .title{font-size:18px !important}
  .gameinfo{font-size:13px !important}
 }
+
+/* ===== v2026.12.21-2320 more whitespace, true 55vw column =====
+   v2305 capped width at 1060px, which is 92% when the director source CSS
+   width is ~1150px. Use viewport proportion so the column is ~55% at any
+   source width; content block 72dvh centered, ~14dvh blank top/bottom. */
+.app{width:min(55vw,1060px) !important;height:72dvh !important;
+ margin:14dvh auto 0 !important;padding:0 !important;justify-content:center !important}
+.head{margin-bottom:clamp(5px,1vh,11px) !important;
+ padding:clamp(5px,.9vh,11px) clamp(10px,1.1vw,22px) !important}
+.list{gap:clamp(3px,.75vh,8px) !important}
+.title{font-size:clamp(18px,3.6vh,32px) !important}
+.eyebrow{font-size:clamp(9px,1.4vh,13px) !important}
+.gameinfo{font-size:clamp(11px,2vh,19px) !important}
+.status{font-size:clamp(10px,1.5vh,14px) !important}
+.order{font-size:clamp(12px,3.1vh,22px) !important}
+.number{font-size:clamp(11px,2.9vh,20px) !important}
+.name{font-size:clamp(12px,3.4vh,24px) !important}
+.pos{font-size:clamp(12px,3.4vh,25px) !important}
+.tag{font-size:clamp(10px,1.7vh,14px) !important}
+@media (max-width:1024px){
+ .app{width:78vw !important}
+}
+@media (max-width:915px){
+ .app{width:86vw !important}
+ .title{font-size:clamp(16px,4.6vh,24px) !important}
+ .gameinfo{font-size:clamp(11px,3vh,15px) !important}
+}
+@media (max-width:700px){
+ .title{font-size:16px !important}
+ .gameinfo{font-size:12px !important}
+}
 </style>
 </head>
 <body>
@@ -314,5 +345,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2305</div></body>
+<div class="dt-version">order v2026.12.21-2320</div></body>
 </html>
