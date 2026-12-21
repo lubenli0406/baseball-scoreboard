@@ -152,6 +152,50 @@ html,body{background:linear-gradient(180deg,#e3f2fd 0%,#eef7fd 45%,#f2fbf0 100%)
 .player.pitcher{background:#f5f3ff !important;border:1px dashed #a78bfa !important}
 .empty{color:var(--fs-slate) !important;border:1px dashed #b6cddd !important;background:var(--fs-card) !important}
 .dt-version{color:rgba(82,103,125,.75) !important}
+
+/* ===== v2026.12.21-2235 contrast: deep slate canvas, light rows pop =====
+   Fresh sport kept, but background switches to deep blue-slate so white rows
+   stand out and saturated green/blue current/next rows jump further.
+   Text contrast all >= 4.5 (white on green 5.0, white on blue 5.9,
+   ink on white 14.5, ink on alt 11.6). */
+:root{color-scheme:dark;
+ --ct-canvas:#0b2239;--ct-canvas-deep:#07182b;--ct-card:#ffffff;--ct-alt:#dbe7f2;
+ --ct-border:#9fb8cc;--ct-ink:#0b2a4a;--ct-green:#15803d;--ct-green-deep:#166534;
+ --ct-blue:#0369a1;--ct-blue-deep:#075985;--ct-orange:#c2410c;--ct-yellow:#fde047}
+html,body{background:linear-gradient(180deg,var(--ct-canvas) 0%,var(--ct-canvas-deep) 100%) !important;color:#ffffff !important}
+.head{background:var(--ct-card) !important;border:1px solid var(--ct-border) !important;
+ box-shadow:inset .8vh 0 0 var(--ct-green),0 8px 22px rgba(0,0,0,.45) !important}
+.eyebrow{color:var(--ct-green-deep) !important}
+.title{color:var(--ct-ink) !important}
+.gameinfo{color:#1e3a5f !important}
+.gameinfo .sep{color:#64748b !important}
+.status{color:#475569 !important}
+.player{background:var(--ct-card) !important;border:1px solid var(--ct-border) !important;
+ box-shadow:0 4px 14px rgba(0,0,0,.35) !important}
+.player:nth-child(odd){background:var(--ct-card) !important;border-color:var(--ct-border) !important}
+.player:nth-child(even){background:var(--ct-alt) !important;border-color:var(--ct-border) !important}
+.order{color:var(--ct-blue) !important}
+.number{color:#475569 !important}
+.name{color:var(--ct-ink) !important}
+.pos{color:#115e59 !important}
+.player.current,.player.current:nth-child(odd),.player.current:nth-child(even){
+ background:linear-gradient(90deg,var(--ct-green) 0%,var(--ct-green-deep) 100%) !important;
+ border:3px solid #f97316 !important;
+ box-shadow:inset 1vh 0 0 var(--ct-yellow),0 10px 26px rgba(21,128,61,.65),0 0 0 2px rgba(249,115,22,.35) !important}
+.player.next,.player.next:nth-child(odd),.player.next:nth-child(even){
+ background:linear-gradient(90deg,var(--ct-blue) 0%,var(--ct-blue-deep) 100%) !important;
+ border:3px solid #ffffff !important;
+ box-shadow:inset 1vh 0 0 var(--ct-yellow),0 10px 26px rgba(3,105,161,.60) !important}
+.player.current .order,.player.next .order{color:#ffffff !important}
+.player.current .number,.player.next .number{color:#ffffff !important}
+.player.current .name,.player.next .name{color:#ffffff !important}
+.player.current .pos,.player.next .pos{color:#ffffff !important}
+.tag{background:var(--ct-orange) !important;color:#ffffff !important;border:2px solid #ffffff !important;
+ box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tag.next-tag{background:#ffffff !important;color:var(--ct-blue-deep) !important;border:2px solid #ffffff !important}
+.player.pitcher{background:#ede9fe !important;border:1px dashed #7c3aed !important}
+.empty{color:#dbe7f2 !important;border:1px dashed #5b7a94 !important;background:rgba(255,255,255,.06) !important}
+.dt-version{color:rgba(219,231,242,.7) !important}
 </style>
 </head>
 <body>
@@ -219,5 +263,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2220</div></body>
+<div class="dt-version">order v2026.12.21-2235</div></body>
 </html>

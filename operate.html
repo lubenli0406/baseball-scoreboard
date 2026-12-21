@@ -1241,6 +1241,24 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 #dvMarkBtn:active{background:#6d28d9 !important}
 #dvClearBtn:active{background:#be123c !important}
 @media (max-height:500px){.inning-col{gap:10px !important}.sz-reset-btn{min-height:38px !important}}
+
+/* ===== v2026.12.21-2235 left panel must not overlap team row / pitcher row =====
+   Root cause (915x412): inning-col content 300px > bottom-row 254px, center-block
+   centered in bottom-row so it spilled 17.7px over both rows. Cap panel height to
+   bottom-row minus 8px (>=10px clearance to team row above and bp-row below given
+   the 6px main-panel gap) and let the 9-grid flex-shrink to absorb the deficit;
+   buttons keep their 12px/44px (10px/38px short) spacing. */
+.bottom-row{min-height:0 !important}
+.center-block{max-height:calc(100% - 8px) !important;min-height:0 !important;align-items:stretch !important}
+.inning-col{min-height:0 !important}
+#dvGrid{flex:1 1 auto !important;min-height:0 !important;margin-top:0 !important}
+/* short landscape: reclaim vertical space so the 9-grid stays tappable */
+@media (max-height:560px){
+  .main-panel{padding-top:4px !important;padding-bottom:10px !important}
+  .bp-row{flex-basis:11.5vh !important}
+  .score-number{font-size:7.5vh !important}
+  .team-name{font-size:6.5vh !important}
+}
 </style>
 </head>
 
@@ -2762,5 +2780,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.21-2220</div></body>
+<div class="dt-version">operate v2026.12.21-2235</div></body>
 </html>
