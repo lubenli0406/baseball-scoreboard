@@ -1384,6 +1384,53 @@ input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !impo
  .bp-name{font-size:36cqh !important}
  .bp-label{font-size:24cqh !important}
 }
+
+/* ===== v2026.12.21-2120 distinct block colors (no PlayStation) + true diamond bases =====
+   Figma-style one-hue-per-block, deep saturated variants for broadcast black canvas.
+   Semantic chips / B-green S-yellow O-red / occupied-base yellow unchanged. */
+:root{--blk-batter:#065f5b;--blk-pitcher:#4c1d95;--blk-away:#1e40af;--blk-home:#881337;
+ --blk-field:#14532d;--blk-sz:#1e293b;--blk-bottom:#27272a;--blk-inning:#ea580c;--blk-score:#facc15}
+html,body,.stage,.bar,.main-panel{background:#000 !important}
+#bp2Box{background:var(--blk-batter) !important;border:1px solid #14b8a6 !important;box-shadow:inset .6vh 0 0 #2dd4bf !important}
+#bp1Box{background:var(--blk-pitcher) !important;border:1px solid #8b5cf6 !important;box-shadow:inset .6vh 0 0 #a78bfa !important}
+#bp2Label{color:#99f6e4 !important}
+#bp1Label{color:#ddd6fe !important}
+.bp-name,.team-name,.team2-name{color:#fff !important}
+.bp-arrow{color:rgba(255,255,255,.65) !important}
+.team1-block{background:var(--blk-away) !important;border:1px solid #3b82f6 !important;box-shadow:inset .6vh 0 0 #60a5fa !important}
+.team2-block{background:var(--blk-home) !important;border:1px solid #e11d48 !important;box-shadow:inset .6vh 0 0 #fb7185 !important}
+.score-box{background:var(--blk-score) !important;border:1px solid #fde047 !important}
+.score-number{color:#111 !important}
+.bases-wrapper{background:var(--blk-field) !important;border:1px solid #22c55e !important}
+/* true diamond: 2B top-center, 1B right-mid, 3B left-mid, home bottom-center (::after) */
+.base{position:absolute !important;width:7vh !important;height:7vh !important;
+
+ background:#1f2937 !important;border:2px solid #9ca3af !important}
+#base1,#base2,#base3{transform:translate(-50%,-50%) rotate(45deg) !important}
+#base2{top:18% !important;left:50% !important;bottom:auto !important;right:auto !important}
+#base1{top:50% !important;left:82% !important;bottom:auto !important;right:auto !important}
+#base3{top:50% !important;left:18% !important;bottom:auto !important;right:auto !important}
+.base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
+.bases-wrapper::after{content:"";position:absolute;left:50%;top:82%;width:5.2vh;height:5.2vh;
+ transform:translate(-50%,-50%);background:#e5e7eb;
+ clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.bottom-row{background:var(--blk-bottom) !important;border:1px solid #52525b !important}
+.inning-box{background:var(--blk-inning) !important;border:1px solid #fb923c !important}
+.inning-number{color:#fff !important}
+#szPanel{background:var(--blk-sz) !important;border-right:1px solid #475569 !important}
+#szTitle{color:#7dd3fc !important}
+#szCount{color:rgba(255,255,255,.75) !important}
+.light{background:#3f3f46 !important;border-color:#71717a !important}
+.game-box,.game-title-box{background:#3f3f46 !important;color:#fff !important;border:1px solid #71717a !important}
+.roster-panel{background:#27272a !important;border:1px solid #52525b !important;color:#fff}
+.btn.primary{background:#ea580c !important;border-color:#fb923c !important;color:#fff !important}
+.btn:active{background:#c2410c !important}
+input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
+.dt-version,#szVersion{color:rgba(255,255,255,.55) !important}
+@media (max-width:900px){
+ .base{width:6.8vh !important;height:6.8vh !important}
+ .bases-wrapper::after{width:4.2vh;height:4.2vh}
+}
 </style>
 </head>
 
@@ -1443,7 +1490,7 @@ input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !impo
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2100</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2120</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
