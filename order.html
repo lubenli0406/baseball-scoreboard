@@ -78,6 +78,31 @@ body{background:var(--ps-canvas) !important}
 .tag{background:var(--ps-primary) !important;color:var(--ps-on) !important;border-radius:var(--ps-r-full) !important;font-weight:700 !important;letter-spacing:.324px}
 .tag.next-tag{background:transparent !important;color:var(--ps-link) !important;border:1px solid rgba(83,177,255,.7) !important}
 .empty{color:var(--ps-mute) !important;border:1px dashed var(--ps-hairline) !important;border-radius:var(--ps-r-md) !important}
+
+/* ===== v2026.12.21-2155 distinct block colors synced from mainnew (no PlayStation) ===== */
+:root{--blk-batter:#065f5b;--blk-pitcher:#4c1d95;--blk-away:#1e40af;--blk-home:#881337;
+ --blk-field:#14532d;--blk-sz:#1e293b;--blk-bottom:#27272a;--blk-inning:#ea580c;--blk-score:#facc15}
+html,body{background:#000 !important;color:#fff !important}
+.head{background:var(--blk-sz) !important;border:1px solid #475569 !important;border-radius:8px}
+.eyebrow{color:#7dd3fc !important}
+.title{color:#fff !important}
+.gameinfo{color:rgba(255,255,255,.85) !important}
+.gameinfo .sep{color:rgba(255,255,255,.5) !important}
+.status{color:rgba(255,255,255,.65) !important}
+.player{background:var(--blk-bottom) !important;border:1px solid #52525b !important;border-radius:8px !important;box-shadow:none !important}
+.player:nth-child(odd){background:var(--blk-away) !important;border-color:#3b82f6 !important}
+.player:nth-child(even){background:var(--blk-home) !important;border-color:#e11d48 !important}
+.player.current{background:var(--blk-batter) !important;border-color:#14b8a6 !important;box-shadow:inset .6vh 0 0 #2dd4bf !important}
+.player.next{background:var(--blk-pitcher) !important;border-color:#8b5cf6 !important;box-shadow:inset .6vh 0 0 #a78bfa !important}
+.player.pitcher{background:var(--blk-pitcher) !important;border:1px dashed #a78bfa !important}
+.order{color:var(--blk-score) !important}
+.number{color:rgba(255,255,255,.8) !important}
+.name{color:#fff !important}
+.pos{color:#99f6e4 !important}
+.tag{background:var(--blk-inning) !important;color:#fff !important;border:1px solid #fb923c !important}
+.tag.next-tag{background:transparent !important;color:#ddd6fe !important;border:1px solid #a78bfa !important}
+.empty{color:rgba(255,255,255,.65) !important;border:1px dashed #52525b !important;background:var(--blk-bottom) !important}
+.dt-version{color:rgba(255,255,255,.55) !important}
 </style>
 </head>
 <body>
@@ -145,5 +170,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2035</div></body>
+<div class="dt-version">order v2026.12.21-2155</div></body>
 </html>

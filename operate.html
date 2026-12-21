@@ -1172,6 +1172,65 @@ input:focus,textarea:focus,select:focus{border:2px solid var(--ps-primary) !impo
 #recordToast{background:var(--ps-elevated) !important;border:1px solid var(--ps-primary) !important;color:var(--ps-on) !important;border-radius:var(--ps-r-full) !important;box-shadow:0 4px 12px rgba(0,0,0,.16) !important}
 #recordToast button{background:var(--ps-primary) !important;color:var(--ps-on) !important;border-radius:var(--ps-r-full) !important}
 #recordToast button:active{background:var(--ps-pressed) !important}
+
+/* ===== v2026.12.21-2155 distinct block colors synced from mainnew (no PlayStation) =====
+   One hue per block; semantic B/S/O, bases, result buttons, my-team red outline unchanged. */
+:root{--blk-batter:#065f5b;--blk-pitcher:#4c1d95;--blk-away:#1e40af;--blk-home:#881337;
+ --blk-field:#14532d;--blk-sz:#1e293b;--blk-bottom:#27272a;--blk-inning:#ea580c;--blk-score:#facc15}
+html,body,.stage,.bar,.main-panel{background:#000 !important}
+.team1-block{background:var(--blk-away) !important;border:1px solid #3b82f6 !important;box-shadow:inset .6vh 0 0 #60a5fa !important}
+.team2-block{background:var(--blk-home) !important;border:1px solid #e11d48 !important;box-shadow:inset .6vh 0 0 #fb7185 !important}
+.team-name,.team2-name{color:#fff !important}
+.score-box{background:var(--blk-score) !important;border:1px solid #fde047 !important}
+.score-number{color:#111 !important}
+#bp2Box,.bp-box.mode-batter{background:var(--blk-batter) !important;border:1px solid #14b8a6 !important;box-shadow:inset .6vh 0 0 #2dd4bf !important}
+#bp1Box,.bp-box.mode-pitcher{background:var(--blk-pitcher) !important;border:1px solid #8b5cf6 !important;box-shadow:inset .6vh 0 0 #a78bfa !important}
+#bp2Label{color:#99f6e4 !important}
+#bp1Label{color:#ddd6fe !important}
+.bp-name{color:#fff !important}
+.bp-arrow{color:rgba(255,255,255,.65) !important}
+.bottom-row{background:var(--blk-bottom) !important;border:1px solid #52525b !important}
+.center-block{background:var(--blk-sz) !important;border:1px solid #475569 !important;border-radius:8px}
+.bases-wrapper{background:var(--blk-field) !important;border:none !important;border-radius:8px;box-shadow:0 0 0 2.6vh var(--blk-field) !important}
+.base{background:#1f2937 !important;border-color:#9ca3af !important}
+.base.on,.base.active{background:#ffe600 !important;border-color:#ffe600 !important}
+#dvGrid{background:rgba(30,41,59,.85) !important;border:1px dashed #7dd3fc !important}
+.inning-box{background:var(--blk-inning) !important;border:1px solid #fb923c !important}
+.inning-number{color:#fff !important}
+.half-indicator{color:#fff !important;border-color:rgba(255,255,255,.55) !important;background:transparent !important}
+.half-indicator.bot{color:#ffdc5c !important;border-color:#ffdc5c !important}
+.osb-letter,.osb-count{color:#fff !important}
+.light{background:#3f3f46 !important;border-color:#71717a !important}
+.light.on-ball{background:#22c55e !important;border-color:#4ade80 !important}
+.light.on-strike{background:#facc15 !important;border-color:#fde047 !important}
+.light.on-out{background:#ef4444 !important;border-color:#f87171 !important}
+.bso-btn{background:var(--blk-inning) !important;color:#fff !important;border:1px solid #fb923c !important}
+.bso-btn[data-delta="-1"]{background:var(--blk-bottom) !important;border:1px solid #71717a !important;color:#fff !important}
+.bso-btn:active{background:#c2410c !important}
+.bso-btn[data-delta="-1"]:active{background:#3f3f46 !important}
+.game-box{background:var(--blk-sz) !important;color:#fff !important;border:1px solid #475569 !important}
+.game-title-box{background:var(--blk-pitcher) !important;color:#fff !important;border:1px solid #8b5cf6 !important}
+#gameTimer,.pitch-clock{color:#fff !important}
+.sz-reset-btn{background:var(--blk-bottom) !important;color:#fff !important;border:1px solid #71717a !important}
+#szResetBtn{border-color:#f87171 !important}
+#dvStrictBtn{border-color:#2dd4bf !important}
+#dvMarkBtn{border-color:#facc15 !important}
+#dvClearBtn{border-color:#a78bfa !important}
+.sz-reset-btn:active{background:#3f3f46 !important}
+.reset-badge{background:var(--blk-bottom) !important;color:#fff !important;border:1px solid #f87171 !important}
+.roster-toggle{background:var(--blk-bottom) !important;color:#fff !important;border:1px solid #2dd4bf !important}
+.roster-panel{background:var(--blk-bottom) !important;border:1px solid #52525b !important;color:#fff !important}
+.btn{background:var(--blk-bottom) !important;color:#fff !important;border:1px solid #71717a !important}
+.btn.primary{background:var(--blk-inning) !important;border-color:#fb923c !important;color:#fff !important}
+.btn:active{background:#c2410c !important}
+input,textarea,select{background:#18181b !important;color:#fff !important;border:1px solid #52525b !important}
+input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outline:none !important}
+.event-sheet-grid button:active{background:var(--blk-inning) !important;color:#fff !important;border-color:#fb923c !important}
+#recordToast{background:var(--blk-bottom) !important;border:2px solid var(--blk-inning) !important;color:#fff !important}
+#recordToast button{background:var(--blk-inning) !important;color:#fff !important}
+#recordToast button:active{background:#c2410c !important}
+.team1-block.my-team,.team2-block.my-team{outline:.5vh solid #ff2d2d !important;outline-offset:2px}
+.dt-version,#szVersion{color:rgba(255,255,255,.55) !important}
 </style>
 </head>
 
@@ -2706,5 +2765,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.21-2035</div></body>
+<div class="dt-version">operate v2026.12.21-2155</div></body>
 </html>
