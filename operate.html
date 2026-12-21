@@ -1212,7 +1212,6 @@ html,body,.stage,.bar,.main-panel{background:#000 !important}
 .game-title-box{background:var(--blk-pitcher) !important;color:#fff !important;border:1px solid #8b5cf6 !important}
 #gameTimer,.pitch-clock{color:#fff !important}
 .sz-reset-btn{background:var(--blk-bottom) !important;color:#fff !important;border:1px solid #71717a !important}
-#szResetBtn{border-color:#f87171 !important}
 #dvStrictBtn{border-color:#2dd4bf !important}
 #dvMarkBtn{border-color:#facc15 !important}
 #dvClearBtn{border-color:#a78bfa !important}
@@ -1231,6 +1230,17 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 #recordToast button:active{background:#c2410c !important}
 .team1-block.my-team,.team2-block.my-team{outline:.5vh solid #ff2d2d !important;outline-offset:2px}
 .dt-version,#szVersion{color:rgba(255,255,255,.55) !important}
+
+/* ===== v2026.12.21-2220 remove reset btn; 3 dv buttons separated + distinct colors ===== */
+.inning-col{gap:12px !important}
+.sz-reset-btn{min-height:44px !important;border-radius:12px !important;border-width:2px !important;font-weight:700 !important}
+#dvStrictBtn{background:#065f5b !important;border-color:#2dd4bf !important}
+#dvMarkBtn{background:#4c1d95 !important;border-color:#a78bfa !important}
+#dvClearBtn{background:#881337 !important;border-color:#fb7185 !important}
+#dvStrictBtn:active{background:#0f766e !important}
+#dvMarkBtn:active{background:#6d28d9 !important}
+#dvClearBtn:active{background:#be123c !important}
+@media (max-height:500px){.inning-col{gap:10px !important}.sz-reset-btn{min-height:38px !important}}
 </style>
 </head>
 
@@ -1324,7 +1334,6 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
               <div id="inningNumber" class="inning-number">1</div>
               <div id="halfIndicator" class="half-indicator top">▲</div>
             </div>
-            <button class="sz-reset-btn" id="szResetBtn" type="button">重置</button>
             <button class="sz-reset-btn" id="dvStrictBtn" type="button">判定:嚴格</button>
             <button class="sz-reset-btn" id="dvMarkBtn" type="button">標記落點</button>
             <button class="sz-reset-btn" id="dvClearBtn" type="button">清除軌跡</button>
@@ -2568,18 +2577,6 @@ function bindEvents(){
     });
   });
 
-  const szResetBtn=document.getElementById("szResetBtn");
-  if(szResetBtn) szResetBtn.addEventListener("click",()=>{
-    try{
-      if(window.firebase&&firebase.apps.length){
-        firebase.database().ref("scoreboard/pitchTrack").set({list:[],trail:[],at:Date.now()});
-        firebase.database().ref("scoreboard/manualPitch").set({list:[],at:Date.now()});
-        firebase.database().ref("scoreboard/dvControl").update({clearAt:Date.now()});
-      }
-    }catch(e){}
-    szResetBtn.textContent="已重置";
-    setTimeout(()=>{szResetBtn.textContent="重置";},1200);
-  });
   /* dv-app 遠端控制：手機在中外野，判定切換/標記/清除由 operate 經 Firebase 下指令 */
   const dvCtl={strict:0,markAt:0,clearAt:0};
   const DV_NAMES=["嚴格","標準","寬鬆"];
@@ -2765,5 +2762,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.21-2155</div></body>
+<div class="dt-version">operate v2026.12.21-2220</div></body>
 </html>

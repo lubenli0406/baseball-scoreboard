@@ -109,6 +109,49 @@ html,body{background:#000 !important;color:#fff !important}
 .player.current:nth-child(even),.player.next:nth-child(even){background:var(--blk-home) !important}
 .player.current{border:3px solid var(--blk-inning) !important;box-shadow:inset .6vh 0 0 var(--blk-inning) !important}
 .player.next{border:3px solid #a78bfa !important;box-shadow:inset .6vh 0 0 #a78bfa !important}
+
+/* ===== v2026.12.21-2220 fresh sport style (light, current/next own colors) =====
+   Nike-inspired sport energy on a light canvas: white / pale blue-gray rows,
+   vivid green current batter, bright blue next batter, orange tag accent. */
+:root{color-scheme:light;
+ --fs-canvas:#eef7fd;--fs-card:#ffffff;--fs-alt:#e8f2fa;--fs-border:#d3e4f2;
+ --fs-ink:#0b2a4a;--fs-slate:#52677d;--fs-green:#16a34a;--fs-green-deep:#15803d;
+ --fs-blue:#0284c7;--fs-blue-bright:#0ea5e9;--fs-orange:#ea580c;--fs-yellow:#fde047}
+html,body{background:linear-gradient(180deg,#e3f2fd 0%,#eef7fd 45%,#f2fbf0 100%) !important;color:var(--fs-ink) !important}
+.head{background:var(--fs-card) !important;border:1px solid var(--fs-border) !important;border-radius:16px !important;
+ box-shadow:inset .8vh 0 0 var(--fs-green),0 6px 18px rgba(2,84,140,.10) !important;padding:1vh 1.2vw}
+.eyebrow{color:var(--fs-green-deep) !important;letter-spacing:.22em}
+.title{color:var(--fs-ink) !important;font-weight:900 !important;font-style:italic}
+.gameinfo{color:#334155 !important;font-weight:800 !important}
+.gameinfo .sep{color:#94a3b8 !important}
+.status{color:var(--fs-slate) !important;font-weight:700}
+.dot.live{background:#22c55e !important;box-shadow:0 0 10px rgba(34,197,94,.8) !important}
+.player{background:var(--fs-card) !important;border:1px solid var(--fs-border) !important;border-radius:14px !important;
+ box-shadow:0 3px 10px rgba(2,84,140,.08) !important}
+.player:nth-child(odd){background:var(--fs-card) !important;border-color:var(--fs-border) !important}
+.player:nth-child(even){background:var(--fs-alt) !important;border-color:var(--fs-border) !important}
+.order{color:var(--fs-blue) !important;font-weight:900 !important;font-style:italic}
+.number{color:#64748b !important;font-weight:800 !important}
+.name{color:var(--fs-ink) !important;font-weight:900 !important}
+.pos{color:#0f766e !important;font-weight:900 !important}
+.player.current,.player.current:nth-child(odd),.player.current:nth-child(even){
+ background:linear-gradient(90deg,var(--fs-green) 0%,var(--fs-green-deep) 100%) !important;
+ border:2px solid var(--fs-green-deep) !important;
+ box-shadow:inset .8vh 0 0 var(--fs-yellow),0 8px 20px rgba(22,163,74,.35) !important}
+.player.next,.player.next:nth-child(odd),.player.next:nth-child(even){
+ background:linear-gradient(90deg,var(--fs-blue-bright) 0%,var(--fs-blue) 100%) !important;
+ border:2px solid var(--fs-blue) !important;
+ box-shadow:inset .8vh 0 0 #bae6fd,0 8px 20px rgba(2,132,199,.30) !important}
+.player.current .order,.player.next .order{color:var(--fs-yellow) !important}
+.player.current .number,.player.next .number{color:rgba(255,255,255,.88) !important}
+.player.current .name,.player.next .name{color:#ffffff !important}
+.player.current .pos,.player.next .pos{color:#ffffff !important}
+.tag{background:var(--fs-orange) !important;color:#ffffff !important;border:1px solid #fb923c !important;
+ border-radius:999px !important;font-weight:900 !important;box-shadow:0 2px 8px rgba(234,88,12,.4)}
+.tag.next-tag{background:#ffffff !important;color:var(--fs-blue) !important;border:2px solid #ffffff !important;box-shadow:none}
+.player.pitcher{background:#f5f3ff !important;border:1px dashed #a78bfa !important}
+.empty{color:var(--fs-slate) !important;border:1px dashed #b6cddd !important;background:var(--fs-card) !important}
+.dt-version{color:rgba(82,103,125,.75) !important}
 </style>
 </head>
 <body>
@@ -176,5 +219,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2205</div></body>
+<div class="dt-version">order v2026.12.21-2220</div></body>
 </html>
