@@ -192,6 +192,25 @@ html,body,#viewport,#stage{background:#000 !important}
 .player[data-pos="SS"]{transform:translate(-50%,-50%) translate(-0.5cqw,-0.6cqh)}
 .player[data-pos="2B"]{transform:translate(-50%,-50%) translate(0.8cqw,-1cqh)}
 .player[data-pos="P"]{transform:translate(-50%,-50%) translateY(1.8cqh)}
+
+/* ===== v2026.12.21-2305 buttons in the black band, never over the field image =====
+   Reserve a black top band (--pos-topbar) and shrink the 16:9 stage to the
+   remaining height (~94% of viewport at 1920x1080). The three controls
+   (connStatus / lock / reset) are fixed into that top black band, so they
+   overlap zero pixels of the stage/field image at every size. Capsule
+   percentages and field contain are unchanged, so alignment is preserved. */
+:root{--pos-topbar:clamp(36px,5.5dvh,52px)}
+#viewport{padding:var(--pos-topbar) 0 8px}
+#stage{
+  width:min(calc(100vw - 16px), calc((100vh - var(--pos-topbar) - 8px) * 16 / 9));
+  height:min(calc(100vh - var(--pos-topbar) - 8px), calc((100vw - 16px) * 9 / 16));
+  width:min(calc(100dvw - 16px), calc((100dvh - var(--pos-topbar) - 8px) * 16 / 9));
+  height:min(calc(100dvh - var(--pos-topbar) - 8px), calc((100dvw - 16px) * 9 / 16));
+}
+#connStatus{position:fixed;left:12px;top:8px;z-index:60}
+#tools{position:fixed;right:12px;top:8px;z-index:60}
+/* keep 2B/P capsules clear at short heights after the stage shrink */
+.player[data-pos="P"]{transform:translate(-50%,-50%) translateY(2.6cqh)}
 </style>
 </head>
 
@@ -491,5 +510,5 @@ initFirebase();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">pos v2026.12.21-2250</div></body>
+<div class="dt-version">pos v2026.12.21-2305</div></body>
 </html>

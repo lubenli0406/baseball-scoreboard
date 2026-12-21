@@ -226,6 +226,27 @@ html,body{background:linear-gradient(180deg,var(--ct-canvas) 0%,var(--ct-canvas-
  .head{column-gap:8px}
  .player{padding:0 8px !important;column-gap:6px !important}
 }
+
+/* ===== v2026.12.21-2305 centered safe area: content block in middle =====
+   Director crop still clipped the top, so shrink the whole display block:
+   height 82dvh centered (9dvh blank top/bottom, ~97px at 1080) and column
+   capped at 1060px (~55% of 1920) instead of near-full width. Narrower
+   screens keep >=4% side margins. Colors unchanged (deep slate contrast). */
+body{padding:0 !important}
+.app{width:min(1060px,92%) !important;height:82dvh !important;
+ margin:9dvh auto 0 !important;padding:0 !important;justify-content:center !important}
+.head{margin-bottom:clamp(6px,1.1vh,12px) !important}
+.list{gap:clamp(4px,.85vh,9px) !important;flex:1 1 auto !important;min-height:0 !important}
+.title{font-size:clamp(20px,4.1vh,36px) !important}
+.gameinfo{font-size:clamp(13px,2.3vh,21px) !important}
+.order{font-size:clamp(14px,3.5vh,24px) !important}
+.number{font-size:clamp(13px,3.3vh,22px) !important}
+.name{font-size:clamp(14px,3.9vh,26px) !important}
+.pos{font-size:clamp(14px,3.9vh,27px) !important}
+@media (max-width:700px){
+ .title{font-size:18px !important}
+ .gameinfo{font-size:13px !important}
+}
 </style>
 </head>
 <body>
@@ -293,5 +314,5 @@ function requestFullscreenSafe(target){try{const el=target||document.documentEle
 document.addEventListener("dblclick",()=>{if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}},{passive:true});
 let lastTap=0;document.addEventListener("touchend",e=>{if(e.changedTouches&&e.changedTouches.length>=2)return;const now=Date.now();if(now-lastTap<280){lastTap=0;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{requestFullscreenSafe(document.documentElement);}return;}lastTap=now;},{passive:true});
 </script>
-<div class="dt-version">order v2026.12.21-2250</div></body>
+<div class="dt-version">order v2026.12.21-2305</div></body>
 </html>
