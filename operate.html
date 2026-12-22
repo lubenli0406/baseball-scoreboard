@@ -1241,6 +1241,11 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 #dvMarkBtn:active{background:#6d28d9 !important}
 #dvClearBtn:active{background:#be123c !important}
 @media (max-height:500px){.inning-col{gap:10px !important}.sz-reset-btn{min-height:38px !important}}
+/* v2026.12.22-1140 dv-app 出手點顯示（投手紫區塊色） */
+#dvRelease{flex:0 0 auto;width:100%;box-sizing:border-box;background:#4c1d95;color:#fff;
+  border:2px solid #a78bfa;border-radius:12px;padding:0.45vh 0.3vh;text-align:center;
+  font-size:clamp(11px,1.9vh,17px);font-weight:700;line-height:1.25;white-space:normal;word-break:keep-all}
+@media (max-height:500px){#dvRelease{font-size:11px;padding:2px 1px;border-radius:9px}}
 
 /* ===== v2026.12.21-2235 left panel must not overlap team row / pitcher row =====
    Root cause (915x412): inning-col content 300px > bottom-row 254px, center-block
@@ -1371,6 +1376,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
             <button class="sz-reset-btn" id="dvStrictBtn" type="button">判定:嚴格</button>
             <button class="sz-reset-btn" id="dvMarkBtn" type="button">標記落點</button>
             <button class="sz-reset-btn" id="dvClearBtn" type="button">清除軌跡</button>
+            <div id="dvRelease" title="dv-app 最近一球左右投與出手點（畫面座標）">出手點：--</div>
             <div id="dvGrid" title="點九宮格標注落點（外框可標壞球）" style="width:110px;height:140px;margin:6px auto 0;position:relative;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.7);cursor:pointer;touch-action:manipulation">
               <div style="position:absolute;left:22%;top:14%;width:56%;height:72%;border:2px solid #fff;background:rgba(255,255,255,.08);box-sizing:border-box"></div>
               <div style="position:absolute;left:40.67%;top:14%;height:72%;width:1px;background:rgba(255,255,255,.6)"></div>
@@ -2674,6 +2680,21 @@ function bindEvents(){
       }
     }catch(err){}
   });
+  /* dv-app 出手點：pitchTrack.release（舊版 dv-app 無此欄位時顯示 --，不影響其他功能） */
+  try{
+    if(window.firebase&&firebase.apps.length){
+      firebase.database().ref("scoreboard/pitchTrack").on("value",snap=>{
+        const el=document.getElementById("dvRelease"); if(!el) return;
+        const v=snap.val(); const r=v&&v.release;
+        if(!r||typeof r.x!=="number"||typeof r.y!=="number"){ el.textContent="出手點：--"; return; }
+        const hand=r.stableHand==="R"?"右投":r.stableHand==="L"?"左投":
+                   r.hand==="R"?"右投":r.hand==="L"?"左投":"左右未定";
+        const votes=(typeof r.votesR==="number"&&typeof r.votesL==="number"&&(r.votesR+r.votesL)>1)
+          ? "（"+(r.votesR+r.votesL)+"球）":"";
+        el.textContent=hand+votes+"・出手點 "+Math.round(r.x*100)+"%,"+Math.round(r.y*100)+"%";
+      });
+    }
+  }catch(e){}
   function doWalk(code,label){
     if(code) recordBattingEvent(code,label);
     /* 保送推進：擠壘（僅記錄模式） */
@@ -2796,5 +2817,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.22-1020</div></body>
+<div class="dt-version">operate v2026.12.22-1140</div></body>
 </html>
