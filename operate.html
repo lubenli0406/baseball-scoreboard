@@ -1280,6 +1280,55 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
   .bases-wrapper{margin-left:1vw !important;width:15.5vh !important;height:12.8vh !important;
     box-shadow:0 0 0 1.4vh var(--blk-field) !important}
 }
+
+/* ===== v2026.12.22-1410 打席記錄回頭更正 ===== */
+#batStatsBtn{position:fixed;right:max(1vw,env(safe-area-inset-right));top:74dvh;transform:translateY(-50%);
+ z-index:9990;width:clamp(40px,6.5vh,58px);height:clamp(40px,6.5vh,58px);border-radius:50%;
+ background:#065f5b;border:2px solid #2dd4bf;color:#fff;font-size:clamp(20px,3.4vh,30px);
+ display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#batStatsBtn:active{background:#0f766e}
+#batStatsPanel{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:9998;
+ align-items:center;justify-content:center}
+#batStatsPanel.show{display:flex}
+.bat-card{background:#0b2239;color:#fff;width:min(94vw,860px);max-height:94dvh;overflow:auto;
+ border-radius:20px;padding:16px 20px 20px;box-sizing:border-box;border:2px solid #2dd4bf}
+.bat-head{display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:12px}
+.bat-title{font-size:clamp(20px,3.4vh,28px);font-weight:900}
+.bat-close{position:absolute;right:0;width:38px;height:38px;border-radius:50%;border:0;
+ background:#27272a;color:#fff;font-size:20px;cursor:pointer}
+.bat-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.bat-row label{font-size:clamp(15px,2.4vh,20px);font-weight:800}
+#batBatterSel{flex:1;min-width:160px;font-size:clamp(16px,2.6vh,22px);font-weight:800;
+ padding:10px 12px;border-radius:12px;border:2px solid #2dd4bf;background:#07182b;color:#fff}
+#batPaBtn{background:#ea580c;color:#fff;border:0;border-radius:12px;cursor:pointer;
+ font-size:clamp(16px,2.6vh,22px);font-weight:900;padding:12px 22px}
+#batPaBtn:active{background:#c2410c}
+.bat-hint{font-size:clamp(13px,2vh,17px);color:rgba(255,255,255,.75);margin-bottom:10px}
+.bat-pa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-bottom:14px}
+.bat-pa-cell{background:#14532d;border:2px solid #4ade80;color:#fff;border-radius:14px;cursor:pointer;
+ padding:10px 6px;font-size:clamp(15px,2.4vh,20px);font-weight:800;text-align:center;line-height:1.35}
+.bat-pa-cell .bat-pa-no{display:block;font-size:.78em;color:rgba(255,255,255,.75)}
+.bat-pa-cell.sel{outline:3px solid #facc15;outline-offset:1px;background:#166534}
+.bat-pa-empty{grid-column:1/-1;text-align:center;color:rgba(255,255,255,.7);
+ font-size:clamp(15px,2.4vh,20px);padding:18px 0}
+.bat-result-grid{display:none;grid-template-columns:repeat(4,1fr);gap:10px}
+.bat-result-grid.show{display:grid}
+.bat-result-grid button{padding:14px 4px;font-size:clamp(15px,2.5vh,21px);font-weight:800;
+ border-radius:14px;cursor:pointer;color:#fff;border:2px solid rgba(255,255,255,.35)}
+.bat-result-grid button[data-cat="walk"]{background:#065f5b;border-color:#2dd4bf}
+.bat-result-grid button[data-cat="hit"]{background:#14532d;border-color:#4ade80}
+.bat-result-grid button[data-cat="out"]{background:#881337;border-color:#fb7185}
+.bat-result-grid button[data-cat="err"]{background:#713f12;border-color:#fbbf24}
+.bat-result-grid button.cur{outline:3px solid #facc15;outline-offset:1px}
+@media (max-height:500px){
+ .bat-card{padding:10px 14px 14px}
+ .bat-result-grid{grid-template-columns:repeat(5,1fr);gap:7px}
+ .bat-pa-grid{gap:7px;margin-bottom:9px}
+ .bat-head{margin-bottom:7px}.bat-row{margin-bottom:7px}.bat-hint{margin-bottom:6px}
+ .bat-pa-cell{padding:6px 4px}
+ .bat-result-grid button{padding:9px 2px}
+ #batPaBtn{padding:9px 16px}
+}
 </style>
 </head>
 
@@ -1459,6 +1508,18 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
   </div>
 </div>
 
+
+<button id="batStatsBtn" type="button" title="打擊統計／打席更正" aria-label="打擊統計">🏏</button>
+<div id="batStatsPanel"><div class="bat-card">
+  <div class="bat-head"><div class="bat-title">打擊統計</div>
+  <button class="bat-close" id="batStatsClose" type="button">✕</button></div>
+  <div class="bat-row"><label for="batBatterSel">打者</label>
+    <select id="batBatterSel"></select>
+    <button id="batPaBtn" type="button">打席結果</button></div>
+  <div class="bat-hint" id="batHint">選打者後點「打席結果」，再選要更正的打席格。</div>
+  <div class="bat-pa-grid" id="batPaGrid"></div>
+  <div class="bat-result-grid" id="batResultGrid"></div>
+</div></div>
 <div id="recordToast"><span id="recordToastText"></span><button id="recordToastUndo" type="button">復原</button></div>
 <div id="eventSheet"><div class="event-sheet-card"><div class="event-sheet-head"><div class="event-sheet-title" id="eventSheetTitle"></div><button class="event-sheet-close" id="eventSheetClose" type="button">✕</button></div><div class="event-sheet-grid" id="eventSheetGrid"></div></div></div>
 <script>
@@ -2816,6 +2877,123 @@ init();
   document.addEventListener("visibilitychange",requestWakeLock);
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
+
+/* ===== v2026.12.22-1410 打席記錄回頭更正 =====
+   只改選取的那一格 gameLog，其他打席保留；stats 由 gameLog 全量重算，
+   mainnew chips 讀 gameLog 自動跟著變（不改 mainnew）。 */
+const BAT_RESULTS=[
+ ["BB","保送","walk"],["HBP","觸身","walk"],["IBB","故四","walk"],
+ ["IFH","內野安打","hit"],["1B","一壘安打","hit"],["2B","二壘安打","hit"],
+ ["3B","三壘安打","hit"],["HR","全壘打","hit"],
+ ["K","三振","out"],["FO","飛球出局","out"],["IF","內飛","out"],
+ ["GO","滾地出局","out"],["SAC","犧觸","out"],["SF","犧飛","out"],
+ ["E","失誤","err"]];
+const BAT_LABEL={}; BAT_RESULTS.forEach(([c,l])=>BAT_LABEL[c]=l);
+let _batSelKey=null,_batEditMode=false;
+function batBatterNames(){
+  const names=[];
+  (state.team1Roster||[]).forEach(p=>{ if(p&&p.name&&!names.includes(p.name)) names.push(p.name); });
+  (state.gameLog||[]).forEach(e=>{ if(e.batter&&!names.includes(e.batter)) names.push(e.batter); });
+  return names;
+}
+function batEntries(name){
+  return (state.gameLog||[]).filter(e=>e.batter===name);
+}
+function recomputePlayerStats(name){
+  const st={BB:0,HBP:0,IBB:0,IFH:0,"1B":0,"2B":0,"3B":0,HR:0,K:0,OUT:0,FO:0,IF:0,GO:0,SAC:0,SF:0,E:0,AB:0,PA:0};
+  batEntries(name).forEach(e=>{
+    if(typeof st[e.result]!=="number") st[e.result]=0;
+    st[e.result]++;
+    if(["FO","IF","GO","SAC","SF"].includes(e.result)) st.OUT++;
+    st.PA++;
+    if(["IFH","1B","2B","3B","HR","K","OUT","FO","IF","GO","E"].includes(e.result)) st.AB++;
+  });
+  if(!state.playerGameStats) state.playerGameStats={};
+  state.playerGameStats[name]=st;
+  return st;
+}
+function correctPlateAppearance(key,code,label){
+  const e=(state.gameLog||[]).find(x=>x.key===key);
+  if(!e) return false;
+  e.result=code; e.label=label; e.correctedAt=Date.now();
+  recomputePlayerStats(e.batter);
+  saveState(); renderAll();
+  return true;
+}
+function renderBatPanel(){
+  const sel=document.getElementById("batBatterSel");
+  const grid=document.getElementById("batPaGrid");
+  const rgrid=document.getElementById("batResultGrid");
+  const hint=document.getElementById("batHint");
+  if(!sel||!grid) return;
+  const names=batBatterNames();
+  const cur=sel.value;
+  sel.innerHTML="";
+  names.forEach(n=>{ const o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); });
+  if(names.includes(cur)) sel.value=cur;
+  else { const p=currentBatterPlayer(); if(p&&names.includes(p.name)) sel.value=p.name; }
+  const name=sel.value;
+  const entries=batEntries(name);
+  grid.innerHTML="";
+  if(!entries.length){
+    grid.innerHTML='<div class="bat-pa-empty">尚無打席記錄</div>';
+  }else{
+    entries.forEach((e,i)=>{
+      const b=document.createElement("button"); b.type="button";
+      b.className="bat-pa-cell"+(_batSelKey===e.key?" sel":"");
+      b.innerHTML='<span class="bat-pa-no">第 '+(i+1)+' 打席</span>'+(BAT_LABEL[e.result]||e.label||e.result);
+      b.addEventListener("click",()=>{
+        if(!_batEditMode){ hint.textContent="先點「打席結果」再選要更正的格。"; return; }
+        _batSelKey=e.key; renderBatPanel();
+      });
+      grid.appendChild(b);
+    });
+  }
+  const selEntry=entries.find(e=>e.key===_batSelKey);
+  rgrid.innerHTML="";
+  if(_batEditMode&&selEntry){
+    const idx=entries.indexOf(selEntry)+1;
+    hint.textContent="更正 "+name+" 第 "+idx+" 打席（目前："+(BAT_LABEL[selEntry.result]||selEntry.result)+"），選新結果，其他打席保留。";
+    BAT_RESULTS.forEach(([code,label,cat])=>{
+      const b=document.createElement("button"); b.type="button";
+      b.textContent=label; b.dataset.cat=cat;
+      if(code===selEntry.result) b.classList.add("cur");
+      b.addEventListener("click",()=>{
+        correctPlateAppearance(selEntry.key,code,label);
+        renderBatPanel();
+        hint.textContent="已更正第 "+idx+" 打席為「"+label+"」，其他打席保留。";
+      });
+      rgrid.appendChild(b);
+    });
+    rgrid.classList.add("show");
+  }else{
+    rgrid.classList.remove("show");
+    if(_batEditMode) hint.textContent="選要更正的打席格。";
+  }
+}
+function openBatPanel(){
+  _batSelKey=null; _batEditMode=false;
+  document.getElementById("batHint").textContent="選打者後點「打席結果」，再選要更正的打席格。";
+  renderBatPanel();
+  document.getElementById("batStatsPanel").classList.add("show");
+}
+function closeBatPanel(){
+  document.getElementById("batStatsPanel").classList.remove("show");
+  _batSelKey=null; _batEditMode=false;
+}
+(function bindBatPanel(){
+  const btn=document.getElementById("batStatsBtn");
+  if(btn) btn.addEventListener("click",openBatPanel);
+  const close=document.getElementById("batStatsClose");
+  if(close) close.addEventListener("click",closeBatPanel);
+  const panel=document.getElementById("batStatsPanel");
+  if(panel) panel.addEventListener("click",e=>{ if(e.target===panel) closeBatPanel(); });
+  const sel=document.getElementById("batBatterSel");
+  if(sel) sel.addEventListener("change",()=>{ _batSelKey=null; renderBatPanel(); });
+  const pa=document.getElementById("batPaBtn");
+  if(pa) pa.addEventListener("click",()=>{ _batEditMode=true; _batSelKey=null; renderBatPanel(); });
+})();
+
 </script>
-<div class="dt-version">operate v2026.12.22-1140</div></body>
+<div class="dt-version">operate v2026.12.22-1410</div></body>
 </html>
