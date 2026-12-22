@@ -1460,6 +1460,33 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
 body{padding-left:2px !important;padding-right:2px !important}
 .stage{padding-left:calc(30vw + 2px) !important}
 #szPanel{left:2px !important}
+
+/* ===== v2026.12.22-2245 打者打席記錄字體變大 ===== */
+.hist-chip{font-size:var(--chip-size,32cqh) !important;padding:0.24em 0.34em !important}
+.bp-history{gap:3px !important}
+@media (max-width:900px){.hist-chip{font-size:min(var(--chip-size,32cqh),28cqh) !important} #bp2Name{font-size:30cqh !important}}
+@media (min-width:901px) and (max-width:1400px){.hist-chip{font-size:min(var(--chip-size,32cqh),26cqh) !important} #bp2Name{font-size:30cqh !important}}
+
+/* ===== v2026.12.22-2250 打席內容兩字直書 ===== */
+.hist-chip{display:inline-flex !important;flex-direction:column;align-items:center;justify-content:center;gap:0.08em;
+ font-size:var(--chip-size,30cqh) !important;line-height:1.05;padding:0.22em 0.30em !important;border-radius:0.5em !important}
+.hist-chip .pa-num{font-size:0.52em;font-weight:900;opacity:.85;line-height:1}
+.hist-chip .pa-txt{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0.04em;font-weight:900;line-height:1}
+@media (max-width:900px){.hist-chip{font-size:min(var(--chip-size,30cqh),27cqh) !important}}
+@media (min-width:901px) and (max-width:1400px){.hist-chip{font-size:min(var(--chip-size,30cqh),25cqh) !important}}
+
+/* ===== v2026.12.22-2255 打席記錄正方形區塊 ===== */
+.bp-history{align-items:center !important;height:100%}
+.hist-chip{aspect-ratio:1/1;height:calc(var(--chip-size,28cqh)*3.0);max-height:94cqh;box-sizing:border-box;
+ font-size:var(--chip-size,28cqh) !important;padding:0.10em 0.10em !important;border-radius:0.42em !important}
+.hist-chip .pa-num{font-size:0.46em}
+@media (max-width:900px){.hist-chip{font-size:min(var(--chip-size,28cqh),26cqh) !important}}
+@media (min-width:901px) and (max-width:1400px){.hist-chip{font-size:min(var(--chip-size,28cqh),25cqh) !important}}
+
+/* ===== v2026.12.22-2258 打者姓名垂直置中 ===== */
+#bp2Box{align-items:center !important}
+#bp2Box .bp-main{align-items:center !important;height:100% !important}
+#bp2Label,#bp2Name{display:flex !important;align-items:center !important;align-self:center !important;height:100% !important;line-height:1 !important;transform:translateY(0.07em)}
 </style>
 </head>
 
@@ -1519,7 +1546,7 @@ body{padding-left:2px !important;padding-right:2px !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-1450</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-2258</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2270,11 +2297,11 @@ function renderBPBoxes(){
     const player=roster.length?roster[state.bp2Index||0]:null;
     bp2Name.textContent=formatBatterText(player);
     const _h=document.getElementById("bpHistory");
-    if(_h){ const _map={IFH:"安","1B":"安","2B":"二","3B":"三",HR:"全",K:"振",BB:"保",HBP:"觸",IBB:"故",E:"誤",FO:"飛",IF:"內",GO:"滾",SAC:"犧",SF:"犧",OUT:"出"};
+    if(_h){ const _map={IFH:"內安","1B":"一安","2B":"二安","3B":"三安",HR:"全壘",K:"三振",BB:"保送",HBP:"觸身",IBB:"故四",E:"失誤",FO:"飛球",IF:"內飛",GO:"滾地",SAC:"犧觸",SF:"犧飛",OUT:"出局"};
       const _cls=r=>["BB","HBP","IBB"].includes(r)?"walk":r==="HR"?"hr":["IFH","1B","2B","3B"].includes(r)?"hit":r==="E"?"err":"out";
-      _h.innerHTML=(Array.isArray(state.gameLog)?state.gameLog:[]).filter(e=>player&&e.batter===player.name).map((e,i)=>'<span class="hist-chip '+_cls(e.result)+'">'+(i+1)+":"+(_map[e.result]||e.result)+"</span>").join("");
+      _h.innerHTML=(Array.isArray(state.gameLog)?state.gameLog:[]).filter(e=>player&&e.batter===player.name).map((e,i)=>'<span class="hist-chip '+_cls(e.result)+'"><span class="pa-num">'+(i+1)+'</span><span class="pa-txt">'+(_map[e.result]||e.result)+"</span></span>").join("");
       /* v1822 auto-fit: keep big chips, shrink only when earliest chip would clip */
-      let _s=22; _h.style.setProperty("--chip-size",_s+"cqh");
+      let _s=28; _h.style.setProperty("--chip-size",_s+"cqh");
       while(_h.children.length&&_s>10&&_h.children[0].getBoundingClientRect().left<_h.getBoundingClientRect().left+1){_s-=0.5;_h.style.setProperty("--chip-size",_s+"cqh");} }
     bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
   }
