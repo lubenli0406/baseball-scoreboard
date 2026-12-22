@@ -1329,6 +1329,36 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
  .bat-result-grid button{padding:9px 2px}
  #batPaBtn{padding:9px 16px}
 }
+
+/* ===== v2026.12.22-1420 operate 三項版面調整 =====
+   1 打者名稱上方 chips 2 出賽名單主隊右下方 3 球棒鈕安打/誤中間下方 */
+.bp-main-batter{flex-direction:column !important;justify-content:center !important;gap:0.4vh;min-width:0}
+.bp-name-row{display:flex;align-items:center;justify-content:center;gap:0.8vw;min-width:0;width:100%}
+#bpHistory{display:none;align-items:center;justify-content:center;gap:0.45vw;flex-wrap:nowrap;max-width:100%;overflow:hidden;min-height:0}
+#bpHistory.has-chips{display:flex}
+#bpHistory .hist-chip{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(11px,2.1vh,20px);font-weight:900;line-height:1.15;padding:0.22em 0.55em;
+ border-radius:999px;border:0.16em solid}
+#bpHistory.many .hist-chip{font-size:clamp(9px,1.7vh,16px);padding:0.18em 0.4em}
+#bpHistory .hist-chip.walk{background:linear-gradient(135deg,#14532d,#052e16);border-color:#4ade80;color:#4ade80}
+#bpHistory .hist-chip.hit{background:linear-gradient(135deg,#1e3a8a,#0a1a3a);border-color:#60a5fa;color:#93c5fd}
+#bpHistory .hist-chip.hr{background:linear-gradient(135deg,#854d0e,#2a1a05);border-color:#ffd700;color:#ffe600}
+#bpHistory .hist-chip.out{background:linear-gradient(135deg,#7f1d1d,#2a0505);border-color:#f87171;color:#fca5a5}
+#bpHistory .hist-chip.err{background:linear-gradient(135deg,#713f12,#2a1a05);border-color:#fbbf24;color:#fcd34d}
+.team2-column{flex-direction:column !important}
+.team2-column .team2-block{flex:1 1 auto;min-height:0}
+#rosterToggle{position:static !important;align-self:flex-end;margin-top:0.6vh;
+ right:auto !important;bottom:auto !important;flex:0 0 auto}
+.flash-btns #batStatsBtn{position:static !important;transform:none !important;
+ grid-column:1/-1;justify-self:center;
+ width:clamp(36px,6vh,52px) !important;height:clamp(36px,6vh,52px) !important;
+ font-size:clamp(18px,3.2vh,28px) !important}
+@media (max-height:500px){
+ #bpHistory .hist-chip{font-size:clamp(9px,2.4vh,14px)}
+ #bpHistory.many .hist-chip{font-size:clamp(8px,2vh,12px)}
+ .flash-btns #batStatsBtn{width:36px !important;height:36px !important;font-size:18px !important}
+ #rosterToggle{margin-top:3px;font-size:12px !important;padding:2px 10px !important}
+}
 </style>
 </head>
 
@@ -1388,8 +1418,6 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 
 <div class="stage">
   <div class="bar" id="mainBar">
-    <div id="rosterToggle" class="roster-toggle" title="開/關出賽名單">出賽名單</div>
-
     <div id="team1RosterPanel" class="roster-panel roster-left"></div>
     <div id="team2RosterPanel" class="roster-panel roster-right"></div>
 
@@ -1411,6 +1439,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
             </div>
             <div id="team2Name" class="team-name team2-name">復旦高中</div>
           </div>
+          <div id="rosterToggle" class="roster-toggle" title="開/關出賽名單">出賽名單</div>
         </div>
       </div>
 
@@ -1479,6 +1508,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
             <button class="flash-btn strikeout" data-flash="strikeout">三振</button>
             <button class="flash-btn hit" id="hitBtn" type="button">安打</button>
             <button class="flash-btn error" id="errorBtn" type="button">誤</button>
+            <button id="batStatsBtn" type="button" title="打擊統計／打席更正" aria-label="打擊統計">🏏</button>
           </div>
         </div>
         </div>
@@ -1497,9 +1527,12 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 
         <div id="bp2Box" class="bp-box bp-right mode-batter" title="滑動或使用箭頭切換目前棒次打者">
           <div id="bp2ArrowUp" class="bp-arrow">▲</div>
-          <div class="bp-main">
-            <div id="bp2Label" class="bp-label">打者</div>
-            <div id="bp2Name" class="bp-name">-</div>
+          <div class="bp-main bp-main-batter">
+            <div id="bpHistory" title="當下打者各打席紀錄"></div>
+            <div class="bp-name-row">
+              <div id="bp2Label" class="bp-label">打者</div>
+              <div id="bp2Name" class="bp-name">-</div>
+            </div>
           </div>
           <div id="bp2ArrowDown" class="bp-arrow">▼</div>
         </div>
@@ -1509,7 +1542,6 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 </div>
 
 
-<button id="batStatsBtn" type="button" title="打擊統計／打席更正" aria-label="打擊統計">🏏</button>
 <div id="batStatsPanel"><div class="bat-card">
   <div class="bat-head"><div class="bat-title">打擊統計</div>
   <button class="bat-close" id="batStatsClose" type="button">✕</button></div>
@@ -2134,6 +2166,13 @@ function renderBPBoxes(){
     bp2Label.textContent="打者";
     const player=roster.length?roster[state.bp2Index||0]:null;
     bp2Name.textContent=formatBatterText(player);
+    const _h=document.getElementById("bpHistory");
+    if(_h){ const _map={BB:"保送",HBP:"觸身",IBB:"故四",IFH:"內野安打","1B":"一壘安打","2B":"二壘安打","3B":"三壘安打",HR:"全壘打",K:"三振",FO:"飛球出局",IF:"內飛",GO:"滾地出局",SAC:"犧觸",SF:"犧飛",E:"失誤",OUT:"出局"};
+      const _cls=r=>["BB","HBP","IBB"].includes(r)?"walk":r==="HR"?"hr":["IFH","1B","2B","3B"].includes(r)?"hit":r==="E"?"err":"out";
+      const _entries=(Array.isArray(state.gameLog)?state.gameLog:[]).filter(e=>player&&e.batter===player.name);
+      _h.innerHTML=_entries.map((e,i)=>'<span class="hist-chip '+_cls(e.result)+'">'+(i+1)+":"+(_map[e.result]||e.label||e.result)+"</span>").join("");
+      _h.classList.toggle("has-chips",_entries.length>0);
+      _h.classList.toggle("many",_entries.length>=5); }
     bp2Box.classList.remove("mode-pitcher"); bp2Box.classList.add("mode-batter");
   }
   const bp1Label=document.getElementById("bp1Label");
@@ -2995,5 +3034,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.22-1410</div></body>
+<div class="dt-version">operate v2026.12.22-1420</div></body>
 </html>
