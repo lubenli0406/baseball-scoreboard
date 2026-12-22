@@ -93,14 +93,14 @@
 
   .stage{
     position:fixed; inset:0;
-    width:100vw; height:100vh;
+    width:100vw; height:100vh; height:100dvh;
     display:flex; align-items:stretch; justify-content:stretch;
     background:#000;
   }
 
   .bar{
     position:relative;
-    width:100vw; height:100vh;
+    width:100vw; height:100vh; height:100dvh;
     padding:5px 0.9vw;
     background:none;
     border-radius:0;
@@ -1359,6 +1359,19 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
  .flash-btns #batStatsBtn{width:36px !important;height:36px !important;font-size:18px !important}
  #rosterToggle{margin-top:3px;font-size:12px !important;padding:2px 10px !important}
 }
+
+/* ===== v2026.12.22-1430 出賽名單移到比賽名稱上方，主客隊恢復等高 ===== */
+.team2-column{flex-direction:row !important}
+.team2-column .team2-block{flex:1 1 auto;min-height:0}
+.right-block #rosterToggle{align-self:flex-end;margin-top:0;margin-bottom:0.2vh}
+@media (max-height:500px){
+ .right-block #rosterToggle{margin-top:0;font-size:12px !important;padding:2px 10px !important}
+}
+
+/* ===== v2026.12.22-1450 BSO 數字配色綠黃紅（蓋過白字規則） ===== */
+#ballsArea .osb-count{color:#4ade80 !important}
+#strikesArea .osb-count{color:#fde047 !important}
+#outsArea .osb-count{color:#f87171 !important}
 </style>
 </head>
 
@@ -1439,7 +1452,6 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
             </div>
             <div id="team2Name" class="team-name team2-name">復旦高中</div>
           </div>
-          <div id="rosterToggle" class="roster-toggle" title="開/關出賽名單">出賽名單</div>
         </div>
       </div>
 
@@ -1474,6 +1486,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
         </div>
 
         <div class="right-block">
+          <div id="rosterToggle" class="roster-toggle" title="開/關出賽名單">出賽名單</div>
           <div class="timer-title-row">
           <div class="pitch-clock">
             <div class="game-box">
@@ -3034,5 +3047,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.22-1420</div></body>
+<div class="dt-version">operate v2026.12.22-1450</div></body>
 </html>

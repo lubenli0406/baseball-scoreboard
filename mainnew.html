@@ -1455,6 +1455,11 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
  .bp-history{gap:4px !important}
  .hist-chip{font-size:min(var(--chip-size,22cqh),16cqh) !important;padding:0.32em 0.45em !important}
 }
+
+/* ===== v2026.12.22-1450 左邊不保留鏡頭空白：移除 safe-area，內容左移填滿 ===== */
+body{padding-left:2px !important;padding-right:2px !important}
+.stage{padding-left:calc(30vw + 2px) !important}
+#szPanel{left:2px !important}
 </style>
 </head>
 
@@ -1514,7 +1519,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-1020</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-1450</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
