@@ -1259,6 +1259,22 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
   .score-number{font-size:7.5vh !important}
   .team-name{font-size:6.5vh !important}
 }
+
+/* ===== v2026.12.22-1020 iPad 1024x768: roster btn clipped + bases cover B minus =====
+   Measured before: roster right edge 1023/1024 (max-aspect 3/2 rule set right:0,
+   padding-x:0, width squeezed to 65px); bases right 393.3 + green box-shadow
+   spread 2.6vh=20px -> 413.3, covering B minus at x=396.3 by ~17px, and bases
+   already overflowed center-block right edge 385.3.
+   Fix: roster keeps vw right margin + horizontal padding at every size;
+   at narrow aspect (iPad) bases shrink slightly, margin-left 3vw->1vw and
+   shadow spread 2.6vh->1.4vh so the green field stays inside center-block
+   with clear gap to B minus. Wide sizes (915x412, 1920x1080) bases unchanged. */
+.roster-toggle{right:max(1.2vw, env(safe-area-inset-right)) !important;
+  padding:0.7vh 1.2vw !important;white-space:nowrap !important}
+@media (max-aspect-ratio:3/2){
+  .bases-wrapper{margin-left:1vw !important;width:15.5vh !important;height:12.8vh !important;
+    box-shadow:0 0 0 1.4vh var(--blk-field) !important}
+}
 </style>
 </head>
 
@@ -2780,5 +2796,5 @@ init();
   document.addEventListener("pointerdown",requestWakeLock,{passive:true});
 })();
 </script>
-<div class="dt-version">operate v2026.12.21-2235</div></body>
+<div class="dt-version">operate v2026.12.22-1020</div></body>
 </html>

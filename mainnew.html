@@ -1433,6 +1433,28 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
 }
 /* ===== v2026.12.21-2130 pitcher row fills to right edge (revert audit #11 68%) ===== */
 .bp-box.mode-pitcher{width:100% !important;justify-self:stretch !important}
+
+/* ===== v2026.12.22-1020 iPad/mid-width (901-1400px, e.g. 1024x768): BSO units were
+   sized by vh and overflowed left over the inning pill; shrink inning/BSO/chips
+   with dvh/vw so nothing overlaps. <=900px livestream box and >1400px untouched. ===== */
+@media (min-width:901px) and (max-width:1400px){
+ .bottom-row{display:grid !important;grid-template-columns:18% 82% !important;
+   align-items:center !important;padding:0 1vw !important;gap:1vw !important}
+ .center-block{min-width:0 !important;justify-content:center !important}
+ .inning-box{max-width:100% !important;padding:0.6dvh 1.1dvh !important;gap:0.6vw !important}
+ .inning-number{font-size:6dvh !important;line-height:1 !important}
+ .half-indicator{width:5dvh !important;height:5dvh !important;font-size:3.2dvh !important;flex:0 0 auto !important}
+ .right-block{min-width:0 !important}
+ .osb-block{gap:1vw !important;justify-content:space-between !important;width:100% !important}
+ .osb-unit{padding:0.5dvh 0.8dvh !important;gap:0.5vw !important;min-width:0 !important}
+ .osb-letter{font-size:5.4dvh !important;line-height:1 !important}
+ .osb-lights{gap:0.45vw !important}
+ .light{width:3.8dvh !important;height:3.8dvh !important;flex:0 0 auto !important}
+ .bp-name{font-size:34cqh !important}
+ #bp2Name{font-size:34cqh !important}
+ .bp-history{gap:4px !important}
+ .hist-chip{font-size:min(var(--chip-size,22cqh),16cqh) !important;padding:0.32em 0.45em !important}
+}
 </style>
 </head>
 
@@ -1492,7 +1514,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.21-2145</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-1020</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
