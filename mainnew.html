@@ -1521,7 +1521,12 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
 .bases-wrapper::after{background:#fff !important;filter:drop-shadow(0 0 2px #000)}
 .bottom-row{background:#000 !important;border:3px solid #000 !important}
 .inning-box{background:#fbd000 !important;border:2px solid #000 !important}
-.inning-number,.half-indicator{color:#000 !important}
+.inning-number{color:#000 !important}
+.half-indicator{background:#000 !important;border-color:#000 !important;color:#fbd000 !important;width:5.2dvh !important;height:5.2dvh !important;font-size:3.4dvh !important}
+.half-indicator.top{color:#00d5ff !important}
+.half-indicator.bot{color:#fbd000 !important}
+/* 我方攻擊被三振文字框縮小為 80% */
+.flash-small .flash-text{font-size:24vh !important;padding:3.2vh 6.4vw !important}
 .osb-letter{color:#fff !important}
 .light{background:#555 !important;border-color:#999 !important}
 .light.on-ball{background:#43b047 !important;border-color:#fff !important}
@@ -1600,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1000</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1110</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -1975,7 +1980,7 @@ function showFlash(text,mode,durationMs){
   const flashText=document.getElementById("flashText");
   if(!overlay||!flashText) return;
   clearFlashClasses(overlay);
-  if(mode) overlay.classList.add(mode);
+  if(mode) mode.split(/\s+/).forEach(c=>{ if(c) overlay.classList.add(c); });
   flashText.textContent=text;
   overlay.removeAttribute("data-tag");
   overlay.style.display="flex";
@@ -1995,7 +2000,7 @@ function toggleFlashSticky(tag,text,mode){
     return;
   }
   clearFlashClasses(overlay);
-  if(mode) overlay.classList.add(mode);
+  if(mode) mode.split(/\s+/).forEach(c=>{ if(c) overlay.classList.add(c); });
   flashText.textContent=text;
   overlay.setAttribute("data-tag",tag);
   overlay.style.display="flex";
@@ -2647,7 +2652,7 @@ function renderAll(){
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
       /* 紅框球隊打者被三振播最原本的文字動畫；投手投出三振播新 GIF 動畫 */
       if(state.flashEvent.kind==="strikeoutPitcher") showStrikeoutPitcherAnim();
-      else showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
+      else showFlash("三振\nSTRIKEOUT", "flash-rgwhite flash-small", 2200);
       if(__threeOutPending){
         scheduleThreeOutFlash(2250);
       }
