@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1930</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1945</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2665,7 +2665,7 @@ function renderAll(){
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
     { const vz=document.getElementById("szVersion");
-      if(vz) vz.textContent="mainnew v2026.12.24-1930 · last:"+state.flashEvent.kind+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
+      if(vz) vz.textContent="mainnew v2026.12.24-1945 · last:"+state.flashEvent.kind+" myTeam="+(state.myTeam||0)+" half="+state.half+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
     if(state.flashEvent.kind==="hit") showHitAnim();
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
