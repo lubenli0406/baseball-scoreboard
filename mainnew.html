@@ -1495,6 +1495,46 @@ body{padding-left:2px !important;padding-right:2px !important}
  .base{width:8.6vh !important;height:8.6vh !important}
  .bases-wrapper::after{width:5.4vh !important;height:5.4vh !important}
 }
+
+/* ===== v2026.12.24-0931 M1 超級瑪利修訂版配色（使用者選定預覽圖套用）=====
+   天空藍底／好球帶白／打者紅／投手藍／客隊黃／主隊綠／壘包磚棕／BSO 黑，
+   各區塊色系互不重複；打席小格避開紅色；壘包無人白、有人黃，黑框分隔。 */
+html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
+#szPanel{background:#fff !important;border:3px solid #000 !important}
+#szTitle{color:#7a2d12 !important}
+#szCount{color:#7a2d12 !important}
+#szVersion{color:#7a2d12 !important}
+#bp2Box{background:#e52521 !important;border:3px solid #000 !important;box-shadow:none !important}
+#bp1Box{background:#049cd8 !important;border:3px solid #000 !important;box-shadow:none !important}
+#bp2Label,#bp1Label{color:#fff !important}
+.bp-name{color:#fff !important}
+.bp-arrow{color:rgba(255,255,255,.75) !important}
+.team1-block{background:#fbd000 !important;border:3px solid #000 !important;box-shadow:none !important}
+.team2-block{background:#2e9e44 !important;border:3px solid #000 !important;box-shadow:none !important}
+.team1-block .team-name{color:#000 !important}
+.team2-block .team-name{color:#fff !important}
+.score-box{background:#fff !important;border:3px solid #000 !important}
+.score-number{color:#000 !important}
+.bases-wrapper{background:#a63d0a !important;border:3px solid #000 !important}
+.base{background:#fff !important;border:3px solid #000 !important}
+.base.on,.base.active{background:#fbd000 !important;border-color:#000 !important}
+.bases-wrapper::after{background:#fff !important;filter:drop-shadow(0 0 2px #000)}
+.bottom-row{background:#000 !important;border:3px solid #000 !important}
+.inning-box{background:#fbd000 !important;border:2px solid #000 !important}
+.inning-number,.half-indicator{color:#000 !important}
+.osb-letter{color:#fff !important}
+.light{background:#555 !important;border-color:#999 !important}
+.light.on-ball{background:#43b047 !important;border-color:#fff !important}
+.light.on-strike{background:#fbd000 !important;border-color:#fff !important}
+.light.on-out{background:#e52521 !important;border-color:#fff !important}
+.game-box,.game-title-box{background:#222 !important;color:#fff !important;border:1px solid #fff !important}
+.hist-chip{border:2px solid #fff !important;color:#fff !important}
+.hist-chip.hit{background:#123a8f !important}
+.hist-chip.walk{background:#0b7a3e !important}
+.hist-chip.out{background:#111 !important}
+.hist-chip.err{background:#e75480 !important}
+.hist-chip.hr{background:#ffd23f !important;color:#000 !important;border-color:#000 !important}
+.roster-panel{background:#000 !important;border:2px solid #000 !important;color:#fff !important}
 </style>
 </head>
 
@@ -1559,7 +1599,7 @@ body{padding-left:2px !important;padding-right:2px !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-0915</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-0931</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
