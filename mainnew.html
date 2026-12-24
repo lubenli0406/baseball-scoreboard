@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1945</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1955</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2665,7 +2665,7 @@ function renderAll(){
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
     { const vz=document.getElementById("szVersion");
-      if(vz) vz.textContent="mainnew v2026.12.24-1945 · last:"+state.flashEvent.kind+" myTeam="+(state.myTeam||0)+" half="+state.half+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
+      if(vz) vz.textContent="mainnew v2026.12.24-1955 · last:"+state.flashEvent.kind+" myTeam="+(state.myTeam||0)+" half="+state.half+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
     if(state.flashEvent.kind==="hit") showHitAnim();
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
@@ -2703,15 +2703,20 @@ function showFlashAnim(imgId,file){
   ov.querySelectorAll("img").forEach(i=>i.style.display="none");
   /* clone 新節點讓 GIF 從第一幀重播，blob URL 本機載入即時完成 */
   const clone=img.cloneNode(false);
+  clone.removeAttribute("src");
   clone.style.display="block";
   img.replaceWith(clone);
   img=clone;
   ov.style.display="block";
   if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
-  const startHide=()=>{ if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
-    __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1950); };
+  /* GIF 本身 1790ms 且已改為只播一次；overlay 1850ms 後關閉。
+     舊版 fallback 的 onload 會再呼叫 startHide 重置計時，下載慢時總長變兩倍、GIF 無限循環播兩次。 */
+  let __hideStarted=false;
+  const startHide=()=>{ if(__hideStarted) return; __hideStarted=true;
+    if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
+    __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1850); };
   if(__animBlob[file]){ img.src=__animBlob[file]; startHide(); }
-  else { img.onload=startHide; img.src=file; startHide(); /* fallback: 直接載入，計時照跑 */ }
+  else { img.onload=startHide; img.src=file; setTimeout(startHide,2500); /* fallback 保底 */ }
 }
 function showHitAnim(){ showFlashAnim("hitAnimImg","hit.gif"); }
 function showStrikeoutPitcherAnim(){
