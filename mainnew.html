@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1200</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1930</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2664,6 +2664,8 @@ function renderAll(){
   /* operate.html 保送/三振/安打動畫按鈕 */
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
+    { const vz=document.getElementById("szVersion");
+      if(vz) vz.textContent="mainnew v2026.12.24-1930 · last:"+state.flashEvent.kind+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
     if(state.flashEvent.kind==="hit") showHitAnim();
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
@@ -2688,17 +2690,28 @@ function renderAll(){
 }
 
 let __hitAnimTimer=null;
+/* v1930: GIF 預先下載成 blob，播放時本機即時重播。
+   舊版每次加 ?t= 時間戳，2MB GIF 每次重新下載，球場網路慢時 overlay 1950ms 先關掉、動畫還沒到，看起來像沒播。 */
+const __animBlob={};
+["hit.gif","strikeout-pitcher.gif"].forEach(f=>{
+  fetch(f).then(r=>r.blob()).then(b=>{ __animBlob[f]=URL.createObjectURL(b); }).catch(()=>{});
+});
 function showFlashAnim(imgId,file){
   const ov=document.getElementById("hitAnimOverlay");
-  const img=document.getElementById(imgId);
+  let img=document.getElementById(imgId);
   if(!ov||!img) return;
   ov.querySelectorAll("img").forEach(i=>i.style.display="none");
-  /* 加時間戳讓 GIF 從頭播放（預載的 GIF 已在快取） */
-  img.src=file+"?t="+Date.now();
-  img.style.display="block";
+  /* clone 新節點讓 GIF 從第一幀重播，blob URL 本機載入即時完成 */
+  const clone=img.cloneNode(false);
+  clone.style.display="block";
+  img.replaceWith(clone);
+  img=clone;
   ov.style.display="block";
   if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
-  __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1950);
+  const startHide=()=>{ if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
+    __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1950); };
+  if(__animBlob[file]){ img.src=__animBlob[file]; startHide(); }
+  else { img.onload=startHide; img.src=file; startHide(); /* fallback: 直接載入，計時照跑 */ }
 }
 function showHitAnim(){ showFlashAnim("hitAnimImg","hit.gif"); }
 function showStrikeoutPitcherAnim(){
