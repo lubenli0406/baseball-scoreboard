@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1151</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1200</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -1783,6 +1783,20 @@ let __lastFlashAt = 0;
 let __lastHalf = null;
 let __lastInning = null;
 let __threeOutPending = false;
+let __outFlashTimer = null;
+let __suppressOutTextUntil = 0;
+function cancelOutTextFlash(){
+  if(__outFlashTimer){ clearTimeout(__outFlashTimer); __outFlashTimer=null; }
+}
+function queueOutTextFlash(text, ms){
+  cancelOutTextFlash();
+  /* 延遲 350ms：若同批/稍後收到守備三振事件，取消出局文字，只播動畫 */
+  __outFlashTimer=setTimeout(()=>{
+    __outFlashTimer=null;
+    if(Date.now()<__suppressOutTextUntil) return;
+    showFlash(text, "flash-out", ms);
+  }, 350);
+}
 let __threeOutTimer = null;
 let __lastSuppressFlashAt = 0;
 function cancelThreeOutFlash(){
@@ -1794,6 +1808,7 @@ function scheduleThreeOutFlash(delayMs){
   __threeOutPending = true;
   __threeOutTimer = setTimeout(()=>{
     __threeOutPending = false; __threeOutTimer = null;
+    if(Date.now()<__suppressOutTextUntil) return;
     showFlash("三出局", "flash-out", 2000);
   }, delayMs);
 }
@@ -2633,9 +2648,9 @@ function renderAll(){
   const __pitcherK = !!(state.flashEvent && state.flashEvent.kind==="strikeoutPitcher" && state.flashEvent.at && state.flashEvent.at > __lastFlashAt);
   if(state.outs !== __lastOuts){
     if(!__suppressFlash && !__pitcherK && state.outs === 1 && state.outs > __lastOuts){
-      showFlash("一出局", "flash-out", 1100);
+      queueOutTextFlash("一出局", 1100);
     }else if(!__suppressFlash && !__pitcherK && state.outs === 2 && state.outs > __lastOuts){
-      showFlash("兩出局", "flash-out", 1800);
+      queueOutTextFlash("兩出局", 1800);
     }else if(!__pitcherK && __lastOuts === 2 && state.outs === 0 &&
              (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
       /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
@@ -2654,6 +2669,8 @@ function renderAll(){
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
       /* 紅框球隊打者被三振播最原本的文字動畫；投手投出三振播新 GIF 動畫 */
       if(state.flashEvent.kind==="strikeoutPitcher"){
+        __suppressOutTextUntil=Date.now()+3000;
+        cancelOutTextFlash();
         cancelThreeOutFlash();
         showStrikeoutPitcherAnim();
       }else{
