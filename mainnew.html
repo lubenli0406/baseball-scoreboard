@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1955</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-2010</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2665,7 +2665,7 @@ function renderAll(){
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
     { const vz=document.getElementById("szVersion");
-      if(vz) vz.textContent="mainnew v2026.12.24-1955 · last:"+state.flashEvent.kind+" myTeam="+(state.myTeam||0)+" half="+state.half+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
+      if(vz) vz.textContent="mainnew v2026.12.24-2010 · last:"+state.flashEvent.kind+" myTeam="+(state.myTeam||0)+" half="+state.half+" "+new Date(state.flashEvent.at).toLocaleTimeString("zh-TW",{hour12:false}); }
     if(state.flashEvent.kind==="hit") showHitAnim();
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
@@ -2693,8 +2693,9 @@ let __hitAnimTimer=null;
 /* v1930: GIF 預先下載成 blob，播放時本機即時重播。
    舊版每次加 ?t= 時間戳，2MB GIF 每次重新下載，球場網路慢時 overlay 1950ms 先關掉、動畫還沒到，看起來像沒播。 */
 const __animBlob={};
+const __animObjectUrl={};
 ["hit.gif","strikeout-pitcher.gif"].forEach(f=>{
-  fetch(f).then(r=>r.blob()).then(b=>{ __animBlob[f]=URL.createObjectURL(b); }).catch(()=>{});
+  fetch(f).then(r=>r.blob()).then(b=>{ __animBlob[f]=b; }).catch(()=>{});
 });
 function showFlashAnim(imgId,file){
   const ov=document.getElementById("hitAnimOverlay");
@@ -2715,8 +2716,16 @@ function showFlashAnim(imgId,file){
   const startHide=()=>{ if(__hideStarted) return; __hideStarted=true;
     if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
     __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1850); };
-  if(__animBlob[file]){ img.src=__animBlob[file]; startHide(); }
-  else { img.onload=startHide; img.src=file; setTimeout(startHide,2500); /* fallback 保底 */ }
+  if(__animBlob[file]){
+    /* iPad Safari 對同一個 blob URL 會沿用已播完的最後一幀（淡出變暗畫面），
+       每次播放都用同一份本機 Blob 產生新的 object URL，強制 GIF 從第一幀重播，不需重新下載。 */
+    if(__animObjectUrl[file]) URL.revokeObjectURL(__animObjectUrl[file]);
+    __animObjectUrl[file]=URL.createObjectURL(__animBlob[file]);
+    img.src=__animObjectUrl[file];
+    if(img.decode) img.decode().then(startHide).catch(startHide); else startHide();
+    setTimeout(startHide,500);
+  }
+  else { img.onload=startHide; img.src=file+"?play="+Date.now(); setTimeout(startHide,2500); /* fallback 保底 */ }
 }
 function showHitAnim(){ showFlashAnim("hitAnimImg","hit.gif"); }
 function showStrikeoutPitcherAnim(){
