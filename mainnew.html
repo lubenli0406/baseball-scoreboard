@@ -1514,6 +1514,11 @@ body{padding-left:2px !important;padding-right:2px !important}
   <div id="flashText" class="flash-text"></div>
 </div>
 
+<!-- v2026.12.24-0915 operate 點安打 → mainnew 播放安打動畫（flashEvent kind=hit） -->
+<div id="hitAnimOverlay" style="display:none;position:fixed;inset:0;z-index:9998;background:#000;pointer-events:none">
+  <img id="hitAnimImg" src="hit.gif" alt="" style="width:100vw;height:100dvh;object-fit:cover;display:block">
+</div>
+
 <!-- ✅ Text Overlay：保留 X -->
 <div id="textOverlay" class="overlay">
   <div class="text-inner">
@@ -1554,7 +1559,7 @@ body{padding-left:2px !important;padding-right:2px !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.22-2300</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-0915</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2593,10 +2598,11 @@ function renderAll(){
   __lastHalf = state.half;
   __lastInning = state.inning;
 
-  /* operate.html 保送/三振動畫按鈕 */
+  /* operate.html 保送/三振/安打動畫按鈕 */
   if(state.flashEvent && state.flashEvent.at && state.flashEvent.at > __lastFlashAt){
     __lastFlashAt = state.flashEvent.at;
-    if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
+    if(state.flashEvent.kind==="hit") showHitAnim();
+    else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout"){
       showFlash("三振\nSTRIKEOUT", "flash-rgwhite", 2200);
       if(__threeOutPending){
@@ -2610,6 +2616,17 @@ function renderAll(){
   renderBPBoxes();
 }
 
+let __hitAnimTimer=null;
+function showHitAnim(){
+  const ov=document.getElementById("hitAnimOverlay");
+  const img=document.getElementById("hitAnimImg");
+  if(!ov||!img) return;
+  /* 加時間戳讓 GIF 從頭播放（預載的 hit.gif 已在快取） */
+  img.src="hit.gif?t="+Date.now();
+  ov.style.display="block";
+  if(__hitAnimTimer) clearTimeout(__hitAnimTimer);
+  __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1950);
+}
 function switchHalfInning(){
   const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
               bases:state.bases, half:state.half, inning:state.inning||1 };
