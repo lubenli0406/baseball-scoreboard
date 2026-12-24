@@ -1372,6 +1372,22 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
 #ballsArea .osb-count{color:#4ade80 !important}
 #strikesArea .osb-count{color:#fde047 !important}
 #outsArea .osb-count{color:#f87171 !important}
+
+/* ===== v2026.12.24-2015 BSO 垂直排列，事件鈕恢復原大小 =====
+   B/S/O 三列直向堆疊在左，保送/三振/安打/誤 2x2 在右並恢復原本尺寸。
+   兩區之間保留分隔線與死區，避免 O+ 誤觸安打。 */
+.osb-block{display:grid !important;grid-template-columns:1fr auto !important;
+  grid-template-rows:repeat(3,auto) !important;column-gap:0 !important;row-gap:0.6vh !important;
+  align-items:center !important}
+#ballsArea{grid-column:1 !important;grid-row:1 !important;justify-self:center !important}
+#strikesArea{grid-column:1 !important;grid-row:2 !important;justify-self:center !important}
+#outsArea{grid-column:1 !important;grid-row:3 !important;justify-self:center !important}
+.flash-btns{grid-column:2 !important;grid-row:1 / span 3 !important;
+  margin-left:clamp(18px,2.6vw,36px) !important;
+  padding-left:clamp(12px,1.5vw,20px) !important;
+  border-left:2px solid rgba(255,255,255,.20) !important;
+  gap:12px !important;align-self:center !important}
+.flash-btn{width:clamp(44px,10.5vh,84px) !important;height:clamp(44px,10.5vh,84px) !important}
 </style>
 </head>
 
@@ -3048,5 +3064,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.24-0957</div></body>
+<div class="dt-version">operate v2026.12.24-2015</div></body>
 </html>
