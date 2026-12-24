@@ -1605,7 +1605,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1110</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-1151</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2629,12 +2629,14 @@ function renderAll(){
     }
     __lastStrikes = state.strikes;
   }
+  /* 我方守備三振：只播投手動畫，不播一/兩/三出局文字；其他方式出局保留出局文字 */
+  const __pitcherK = !!(state.flashEvent && state.flashEvent.kind==="strikeoutPitcher" && state.flashEvent.at && state.flashEvent.at > __lastFlashAt);
   if(state.outs !== __lastOuts){
-    if(!__suppressFlash && state.outs === 1 && state.outs > __lastOuts){
+    if(!__suppressFlash && !__pitcherK && state.outs === 1 && state.outs > __lastOuts){
       showFlash("一出局", "flash-out", 1100);
-    }else if(!__suppressFlash && state.outs === 2 && state.outs > __lastOuts){
+    }else if(!__suppressFlash && !__pitcherK && state.outs === 2 && state.outs > __lastOuts){
       showFlash("兩出局", "flash-out", 1800);
-    }else if(__lastOuts === 2 && state.outs === 0 &&
+    }else if(!__pitcherK && __lastOuts === 2 && state.outs === 0 &&
              (__lastHalf !== null && (state.half !== __lastHalf || state.inning !== __lastInning))){
       /* 三出局換局動畫；若同時有三振動畫，排在三振之後 */
       scheduleThreeOutFlash(350);
@@ -2651,10 +2653,14 @@ function renderAll(){
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
     else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
       /* 紅框球隊打者被三振播最原本的文字動畫；投手投出三振播新 GIF 動畫 */
-      if(state.flashEvent.kind==="strikeoutPitcher") showStrikeoutPitcherAnim();
-      else showFlash("三振\nSTRIKEOUT", "flash-rgwhite flash-small", 2200);
-      if(__threeOutPending){
-        scheduleThreeOutFlash(2250);
+      if(state.flashEvent.kind==="strikeoutPitcher"){
+        cancelThreeOutFlash();
+        showStrikeoutPitcherAnim();
+      }else{
+        showFlash("三振\nSTRIKEOUT", "flash-rgwhite flash-small", 2200);
+        if(__threeOutPending){
+          scheduleThreeOutFlash(2250);
+        }
       }
     }
   }
@@ -2678,7 +2684,12 @@ function showFlashAnim(imgId,file){
   __hitAnimTimer=setTimeout(()=>{ ov.style.display="none"; __hitAnimTimer=null; },1950);
 }
 function showHitAnim(){ showFlashAnim("hitAnimImg","hit.gif"); }
-function showStrikeoutPitcherAnim(){ showFlashAnim("strikeoutPitcherAnimImg","strikeout-pitcher.gif"); }
+function showStrikeoutPitcherAnim(){
+  const __ov=document.getElementById("flashOverlay");
+  if(__ov) __ov.style.display="none";
+  if(flashTimer){ clearTimeout(flashTimer); flashTimer=null; }
+  showFlashAnim("strikeoutPitcherAnimImg","strikeout-pitcher.gif");
+}
 function switchHalfInning(){
   const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
               bases:state.bases, half:state.half, inning:state.inning||1 };
