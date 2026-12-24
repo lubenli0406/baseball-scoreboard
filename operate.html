@@ -2525,8 +2525,17 @@ function recordBattingEvent(code,label){
   const name=p?(p.name||"-"):"-";
   if(!Array.isArray(state.gameLog)) state.gameLog=[];
   if(!state.playerGameStats) state.playerGameStats={};
-  const _key=(state.inning||1)+"-"+state.half+"-"+(state.bp2Index||0);
-  const _oldIdx=state.gameLog.findIndex(e=>e.key===_key);
+  const _baseKey=(state.inning||1)+"-"+state.half+"-"+(state.bp2Index||0);
+  /* v2020 修復打線輪完一輪比分歸0：同一半局打者輪回第一棒時 key 與第一打席相同，
+     舊邏輯誤判為覆寫更正，還原第一打席前 snapshot（比分常為0）。
+     現在只有「上一筆紀錄就是同一打者同一半局」才視為即時更正覆寫；
+     輪完一輪回來的新打席給唯一 key，不還原舊 snapshot、不刪舊紀錄。 */
+  const _last=state.gameLog[state.gameLog.length-1];
+  const _isOverwrite=!!(_last && _last.inning===(state.inning||1) && _last.half===state.half &&
+    ((_last.snap && _last.snap.bp2Index===(state.bp2Index||0)) || _last.key===_baseKey));
+  const _oldIdx=_isOverwrite?state.gameLog.length-1:-1;
+  const _sameCount=state.gameLog.filter(e=>e.key===_baseKey||String(e.key).startsWith(_baseKey+"#")).length;
+  const _key=_isOverwrite?_last.key:(_sameCount?_baseKey+"#"+(_sameCount+1):_baseKey);
   /* v2025 #21 pre-event snapshot; overwrite keeps original snapshot and restores it before new result applies */
   let _snap={bases:state.bases,score1:state.score1,score2:state.score2,outs:state.outs,balls:state.balls,strikes:state.strikes,inning:state.inning||1,half:state.half,bp2Index:state.bp2Index||0};
   if(_oldIdx>=0 && state.gameLog[_oldIdx].snap){ _snap=state.gameLog[_oldIdx].snap;
@@ -3064,5 +3073,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.24-2015</div></body>
+<div class="dt-version">operate v2026.12.24-2020</div></body>
 </html>
