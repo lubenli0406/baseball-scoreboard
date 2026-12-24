@@ -2828,7 +2828,8 @@ function bindEvents(){
         if(state.outs>=2) switchHalfInning();
         else { state.outs+=1; state.balls=0; state.strikes=0; }
         if(wasMyBatting){ const r=state.team1Roster||[]; if(r.length) state.bp2Index=((state.bp2Index||0)+1)%r.length; }
-        state.flashEvent={ kind:"strikeout", at:Date.now() };
+        /* 紅框球隊打者被三振=原本 strikeout.gif；紅框球隊投手投出三振=新動畫 */
+        state.flashEvent={ kind: wasMyBatting ? "strikeout" : "strikeoutPitcher", at:Date.now() };
         saveState(); renderAll();
       }
     });
@@ -3047,5 +3048,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.22-1450</div></body>
+<div class="dt-version">operate v2026.12.24-0957</div></body>
 </html>

@@ -1558,6 +1558,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
 <div id="hitAnimOverlay" style="display:none;position:fixed;inset:0;z-index:9998;background:#000;pointer-events:none">
   <img id="hitAnimImg" src="hit.gif" alt="" style="width:100vw;height:100dvh;object-fit:cover;display:block">
   <img id="strikeoutAnimImg" src="strikeout.gif" alt="" style="width:100vw;height:100dvh;object-fit:cover;display:none">
+  <img id="strikeoutPitcherAnimImg" src="strikeout-pitcher.gif" alt="" style="width:100vw;height:100dvh;object-fit:cover;display:none">
 </div>
 
 <!-- ✅ Text Overlay：保留 X -->
@@ -1600,7 +1601,7 @@ html,body,.stage,.bar,.main-panel{background:#5c94fc !important}
   <div id="szTitle">好球帶</div>
   <div id="szArea"><div id="szZone"></div></div>
   <div id="szCount"><span class="g">好球 0</span> · <span class="r">壞球 0</span></div>
-<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-0950</div>
+<div id="szVersion" style="font-size:11px;color:#8aa0c0;text-align:center">mainnew v2026.12.24-0957</div>
 </div>
 <div class="stage">
   <div class="bar" id="mainBar">
@@ -2644,8 +2645,10 @@ function renderAll(){
     __lastFlashAt = state.flashEvent.at;
     if(state.flashEvent.kind==="hit") showHitAnim();
     else if(state.flashEvent.kind==="walk") showFlash("保送\nWALK", "flash-greenwhite", 2200);
-    else if(state.flashEvent.kind==="strikeout"){
-      showStrikeoutAnim();
+    else if(state.flashEvent.kind==="strikeout" || state.flashEvent.kind==="strikeoutPitcher"){
+      /* 紅框球隊打者被三振播原本 strikeout.gif；投手投出三振播新動畫 */
+      if(state.flashEvent.kind==="strikeoutPitcher") showStrikeoutPitcherAnim();
+      else showStrikeoutAnim();
       if(__threeOutPending){
         scheduleThreeOutFlash(2250);
       }
@@ -2672,6 +2675,7 @@ function showFlashAnim(imgId,file){
 }
 function showHitAnim(){ showFlashAnim("hitAnimImg","hit.gif"); }
 function showStrikeoutAnim(){ showFlashAnim("strikeoutAnimImg","strikeout.gif"); }
+function showStrikeoutPitcherAnim(){ showFlashAnim("strikeoutPitcherAnimImg","strikeout-pitcher.gif"); }
 function switchHalfInning(){
   const pre={ balls:state.balls, strikes:state.strikes, outs:state.outs,
               bases:state.bases, half:state.half, inning:state.inning||1 };
