@@ -1388,6 +1388,34 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
   border-left:2px solid rgba(255,255,255,.20) !important;
   gap:12px !important;align-self:center !important}
 .flash-btn{width:clamp(44px,10.5vh,84px) !important;height:clamp(44px,10.5vh,84px) !important}
+
+/* ===== v2026.12.25-2102 標定好球帶擴大：三鈕縮字排一列，省下高度全給九宮格 =====
+   判定:嚴格->判：嚴（標準=判：準、寬鬆=判：鬆）、標記落點->標、清除軌跡->清。
+   左欄加寬（20vh->25vh），九宮格寬高都放大方便點選；落點換算比例不變
+   （好球帶仍 inset left22% top14% w56% h72%），Firebase 座標不受影響。 */
+.inning-col{flex:0 0 clamp(230px,37vh,285px) !important;width:clamp(230px,37vh,285px) !important;gap:8px !important}
+/* 標定外框只包九宮格，不含壘包區：拿掉 center-block 整片底板，壘包右移讓寬給九宮格 */
+.center-block{background:transparent !important;border-color:transparent !important}
+.bases-wrapper{margin-left:clamp(20px,3vw,44px) !important}
+@media (max-aspect-ratio:3/2) and (min-height:561px){
+  /* iPad 窄比例：九宮格加寬但壘包縮小右移，避免碰到 B- */
+  .inning-col{flex-basis:clamp(220px,34vh,262px) !important;width:clamp(220px,34vh,262px) !important}
+  .bases-wrapper{margin-left:1.5vw !important;width:13.8vh !important;height:11.4vh !important}
+  .bases-wrapper .base{width:5.4vh !important;height:5.4vh !important}
+}
+.dv-btn-row{display:flex;gap:6px;width:100%}
+.dv-btn-row .sz-reset-btn{flex:1 1 0;min-width:0;padding:0.7vh 0 !important;
+  font-size:clamp(15px,2.5vh,21px) !important;letter-spacing:0}
+.dv-btn-row #dvStrictBtn{flex:1.55 1 0}
+#dvGrid{width:100% !important;max-width:none !important;max-height:none !important;
+  aspect-ratio:auto !important;flex:0 1 auto !important;
+  height:clamp(210px,43vh,340px) !important;min-height:150px !important}
+@media (max-height:560px){
+  .inning-col{flex-basis:205px !important;width:205px !important;gap:6px !important}
+  .bases-wrapper{margin-left:2.5vw !important}
+  .dv-btn-row .sz-reset-btn{font-size:15px !important;min-height:38px !important}
+  #dvGrid{height:clamp(140px,40vh,210px) !important;min-height:120px !important}
+}
 </style>
 </head>
 
@@ -1479,9 +1507,11 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
               <div id="inningNumber" class="inning-number">1</div>
               <div id="halfIndicator" class="half-indicator top">▲</div>
             </div>
-            <button class="sz-reset-btn" id="dvStrictBtn" type="button">判定:嚴格</button>
-            <button class="sz-reset-btn" id="dvMarkBtn" type="button">標記落點</button>
-            <button class="sz-reset-btn" id="dvClearBtn" type="button">清除軌跡</button>
+            <div class="dv-btn-row">
+              <button class="sz-reset-btn" id="dvStrictBtn" type="button" title="判定嚴格度（嚴格/標準/寬鬆）">判：嚴</button>
+              <button class="sz-reset-btn" id="dvMarkBtn" type="button" title="標記落點">標</button>
+              <button class="sz-reset-btn" id="dvClearBtn" type="button" title="清除軌跡">清</button>
+            </div>
             <div id="dvRelease" title="dv-app 最近一球左右投與出手點（畫面座標）">出手點：--</div>
             <div id="dvGrid" title="點九宮格標注落點（外框可標壞球）" style="width:110px;height:140px;margin:6px auto 0;position:relative;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.7);cursor:pointer;touch-action:manipulation">
               <div style="position:absolute;left:22%;top:14%;width:56%;height:72%;border:2px solid #fff;background:rgba(255,255,255,.08);box-sizing:border-box"></div>
@@ -1489,7 +1519,7 @@ input:focus,textarea:focus,select:focus{border:2px solid #fb923c !important;outl
               <div style="position:absolute;left:59.33%;top:14%;height:72%;width:1px;background:rgba(255,255,255,.6)"></div>
               <div style="position:absolute;top:38%;left:22%;width:56%;height:1px;background:rgba(255,255,255,.6)"></div>
               <div style="position:absolute;top:62%;left:22%;width:56%;height:1px;background:rgba(255,255,255,.6)"></div>
-              <div id="dvGridDot" style="position:absolute;width:12px;height:12px;border-radius:50%;background:#ffd400;display:none;transform:translate(-50%,-50%)"></div>
+              <div id="dvGridDot" style="position:absolute;width:16px;height:16px;border-radius:50%;background:#ffd400;display:none;transform:translate(-50%,-50%)"></div>
             </div>
           </div>
 
@@ -2757,7 +2787,7 @@ function bindEvents(){
 
   /* dv-app 遠端控制：手機在中外野，判定切換/標記/清除由 operate 經 Firebase 下指令 */
   const dvCtl={strict:0,markAt:0,clearAt:0};
-  const DV_NAMES=["嚴格","標準","寬鬆"];
+  const DV_NAMES=["嚴","準","鬆"]; /* 判：嚴=嚴格 判：準=標準 判：鬆=寬鬆 */
   function dvSend(){
     try{
       if(window.firebase&&firebase.apps.length){
@@ -2770,21 +2800,21 @@ function bindEvents(){
     if(window.firebase&&firebase.apps.length){
       firebase.database().ref("scoreboard/dvControl").once("value").then(snap=>{
         const v=snap.val(); if(v&&typeof v.strict==="number"){ dvCtl.strict=v.strict%3;
-          const b=document.getElementById("dvStrictBtn"); if(b) b.textContent="判定:"+DV_NAMES[dvCtl.strict]; }
+          const b=document.getElementById("dvStrictBtn"); if(b) b.textContent="判："+DV_NAMES[dvCtl.strict]; }
       });
     }
   }catch(e){}
   const dvStrictBtn=document.getElementById("dvStrictBtn");
   if(dvStrictBtn) dvStrictBtn.addEventListener("click",()=>{
     dvCtl.strict=(dvCtl.strict+1)%3;
-    dvStrictBtn.textContent="判定:"+DV_NAMES[dvCtl.strict];
+    dvStrictBtn.textContent="判："+DV_NAMES[dvCtl.strict];
     dvSend();
   });
   const dvMarkBtn=document.getElementById("dvMarkBtn");
   if(dvMarkBtn) dvMarkBtn.addEventListener("click",()=>{
     dvCtl.markAt=Date.now(); dvSend();
-    dvMarkBtn.textContent="已標記";
-    setTimeout(()=>{dvMarkBtn.textContent="標記落點";},1200);
+    dvMarkBtn.textContent="✓";
+    setTimeout(()=>{dvMarkBtn.textContent="標";},1200);
   });
   const dvClearBtn=document.getElementById("dvClearBtn");
   if(dvClearBtn) dvClearBtn.addEventListener("click",()=>{
@@ -2795,8 +2825,8 @@ function bindEvents(){
         firebase.database().ref("scoreboard/manualPitch").set({list:[],at:Date.now()});
       }
     }catch(e){}
-    dvClearBtn.textContent="已清除";
-    setTimeout(()=>{dvClearBtn.textContent="清除軌跡";},1200);
+    dvClearBtn.textContent="✓";
+    setTimeout(()=>{dvClearBtn.textContent="清";},1200);
   });
   const dvGrid=document.getElementById("dvGrid");
   if(dvGrid) dvGrid.addEventListener("click",e=>{
@@ -3073,5 +3103,5 @@ function closeBatPanel(){
 })();
 
 </script>
-<div class="dt-version">operate v2026.12.24-2020</div></body>
+<div class="dt-version">operate v2026.12.25-2102</div></body>
 </html>
